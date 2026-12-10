@@ -1,0 +1,24 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "uc.capreg/1",
+ "title": "Capability registry with evidence records",
+ "type": "object",
+ "required": ["schema", "capabilities", "evidence"],
+ "properties": {
+  "schema": {"const": "uc.capreg/1"},
+  "note": {"type": "string"},
+  "capabilities": {"type": "object", "additionalProperties": {"type": "object", "required": ["kind", "description"],
+    "properties": {"kind": {"enum": ["engine", "output", "pipeline"]}, "description": {"type": "string"}}}},
+  "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}}
+ },
+ "$defs": {
+  "evidence": {"type": "object", "additionalProperties": false,
+   "required": ["capability", "adapter", "adapter_version", "test_id", "scene_or_recipe", "evidence_level"],
+   "properties": {
+    "capability": {"type": "string"}, "adapter": {"type": "string"}, "adapter_version": {"type": "string"},
+    "test_id": {"type": "string", "minLength": 2}, "scene_or_recipe": {"type": "string", "minLength": 3},
+    "scene_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "evidence_level": {"enum": ["measured", "observed", "inferred", "unknown"]},
+    "note": {"type": "string"}}}
+ }
+}

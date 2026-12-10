@@ -1,0 +1,198 @@
+{
+ "camera": [
+  {
+   "evidence_level": "observed",
+   "id": "ca1",
+   "sources": [
+    {
+     "frame": 0,
+     "kind": "frame",
+     "ref": "source"
+    }
+   ],
+   "statement": "slow orbit"
+  }
+ ],
+ "candidate_techniques_tools": [
+  {
+   "addresses": [
+    "req1"
+   ],
+   "capability_ids": [
+    "webgl3d"
+   ],
+   "demonstrated": true,
+   "evidence_level": "measured",
+   "technique": "threejs orbit fixture",
+   "tool": "threejs"
+  }
+ ],
+ "confidence": {
+  "basis": "synthetic",
+  "overall": 0.5
+ },
+ "created": "2026-12-10",
+ "disclaimer": "profile documents a reference; it does not prove reproduction",
+ "frame_shot_evidence": {
+  "keyframes": [
+   {
+    "frame": 0,
+    "source": {
+     "frame": 0,
+     "kind": "frame",
+     "ref": "source"
+    },
+    "t_s": 0.0
+   }
+  ],
+  "shots": [
+   {
+    "id": "S1",
+    "observations": [
+     {
+      "evidence_level": "observed",
+      "id": "s1o1",
+      "sources": [
+       {
+        "frame": 0,
+        "kind": "frame",
+        "ref": "source"
+       }
+      ],
+      "statement": "synthetic shot A"
+     }
+    ],
+    "t_end_s": 2.0,
+    "t_start_s": 0.0
+   }
+  ]
+ },
+ "geometry_composition": [
+  {
+   "evidence_level": "observed",
+   "id": "ge1",
+   "sources": [
+    {
+     "frame": 0,
+     "kind": "frame",
+     "ref": "source"
+    }
+   ],
+   "statement": "centered plinth"
+  }
+ ],
+ "lighting_materials": [
+  {
+   "evidence_level": "inferred",
+   "id": "li1",
+   "sources": [
+    {
+     "kind": "time_range",
+     "ref": "synthetic",
+     "t_end_s": 1.0,
+     "t_start_s": 0.0
+    }
+   ],
+   "statement": "single key light"
+  }
+ ],
+ "mandatory_production_requirements": [
+  {
+   "evidence_level": "observed",
+   "id": "req1",
+   "mandatory": true,
+   "required_capabilities": [
+    "webgl3d"
+   ],
+   "sources": [
+    {
+     "kind": "shot",
+     "ref": "S1"
+    },
+    {
+     "frame": 0,
+     "kind": "frame",
+     "ref": "source"
+    }
+   ],
+   "statement": "3D orbit render required"
+  }
+ ],
+ "motion_articulation": [
+  {
+   "evidence_level": "inferred",
+   "id": "mo1",
+   "sources": [
+    {
+     "kind": "time_range",
+     "ref": "synthetic",
+     "t_end_s": 1.0,
+     "t_start_s": 0.0
+    }
+   ],
+   "statement": "orbit speed A",
+   "value": 0.05
+  }
+ ],
+ "narration_sound_music": [
+  {
+   "evidence_level": "observed",
+   "id": "na1",
+   "sources": [
+    {
+     "frame": 0,
+     "kind": "frame",
+     "ref": "source"
+    }
+   ],
+   "statement": "no narration"
+  }
+ ],
+ "niche_id": "synthetic-test",
+ "physics_interactions": [
+  {
+   "evidence_level": "unknown",
+   "id": "ph1",
+   "sources": [],
+   "statement": "none known"
+  }
+ ],
+ "profile_id": "synthetic-ref",
+ "schema": "uc.reference_profile/1",
+ "source": {
+  "duration_s": 4.5,
+  "fps": 30,
+  "frame_count": 135,
+  "height": 360,
+  "kind": "synthetic",
+  "label": "synthetic generator A",
+  "width": 640
+ },
+ "supersedes": null,
+ "synthetic": true,
+ "timing_transitions_pacing": [
+  {
+   "evidence_level": "inferred",
+   "id": "ti1",
+   "sources": [
+    {
+     "kind": "time_range",
+     "ref": "synthetic",
+     "t_end_s": 1.0,
+     "t_start_s": 0.0
+    }
+   ],
+   "statement": "hard cut at 2 s",
+   "value": 2.0
+  }
+ ],
+ "typography_design": [],
+ "unknowns_unsupported": [
+  {
+   "item": "physics",
+   "kind": "unknown",
+   "reason": "synthetic"
+  }
+ ],
+ "version": 1
+}

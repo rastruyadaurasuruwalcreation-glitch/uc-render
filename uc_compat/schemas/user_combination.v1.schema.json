@@ -1,0 +1,16 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "uc.user_combination/1",
+ "title": "Explicit user request to combine reference profiles in one project",
+ "type": "object", "additionalProperties": false,
+ "required": ["schema", "niche_id", "profiles", "requested_by", "statement", "date"],
+ "properties": {
+  "schema": {"const": "uc.user_combination/1"},
+  "niche_id": {"type": "string"},
+  "profiles": {"type": "array", "minItems": 2, "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*@v?[1-9][0-9]*$"}},
+  "cross_niche": {"type": "object", "additionalProperties": {"type": "string"}, "description": "profile ref -> other niche id; only with the user's explicit statement"},
+  "requested_by": {"const": "user"},
+  "statement": {"type": "string", "minLength": 10, "description": "the user's own words"},
+  "date": {"type": "string"}
+ }
+}

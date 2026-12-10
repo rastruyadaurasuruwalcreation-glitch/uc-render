@@ -1,0 +1,11 @@
+{
+ "created": "2026-12-10",
+ "creative_knowledge": {
+  "note": "synthetic"
+ },
+ "description": "test data only",
+ "niche_id": "synthetic-test",
+ "schema": "uc.niche/1",
+ "synthetic": true,
+ "title": "SYNTHETIC test niche synthetic-test"
+}

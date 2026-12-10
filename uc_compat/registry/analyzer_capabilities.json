@@ -1,0 +1,36 @@
+{
+ "schema": "uc.analyzer_capabilities/1",
+ "analyzer": "uc.analyze/1.0.0 (worker uc.analyze.worker/1.0.0)",
+ "note": "What the reference analyzer can and cannot measure. 'demonstrated' = asserted against ground truth or a known result by the named test. Levels: what the analyzer writes into a profile (measured/inferred/unknown); it never writes 'observed' - that needs a person or agent annotation with frame pointers.",
+ "can_measure": [
+  {"id": "full_frame_scan", "what": "per-frame luma mean/low/high, YDIF, saturation, hue, scdet score at 320 px for every decoded frame", "path": "stdlib+ffmpeg", "status": "demonstrated", "tests": ["A01", "A02"]},
+  {"id": "hard_cuts", "what": "hard cuts: adaptive YDIF + scdet candidates confirmed by detector agreement, histogram, strong scdet, YDIF ratio, or registration break", "path": "stdlib (registration break needs OpenCV)", "status": "demonstrated", "tests": ["A01 (synthetic cut at 60)", "A02 (stdlib)", "A05 (same-scene camera jump at 60 and orbit->card at 120, registration break)"], "field_check": "a private 30 s clip (details kept locally): cuts agreed with an earlier hand-verified shot table and flash/overlay spikes were not cut; thresholds were tuned with that clip in view, so this is not an independent validation"},
+  {"id": "cut_kind", "what": "new / jump / punch / transition per cut (ECC across the cut, span of high-difference frames); port of kelano86/reverse-video (MIT)", "path": "OpenCV", "status": "partially demonstrated", "tests": ["A01 (new)", "A05 (new)"], "gap": "jump/punch/transition not exercised by a ground-truth fixture"},
+  {"id": "content_fps", "what": "content frame rate from repeated-frame ratio over moving stretches (reverse-video real_fps idea, stricter threshold)", "path": "stdlib", "status": "demonstrated", "tests": ["A01 (30 fps clip -> ~29.6; 15-in-30 version -> ~14.6)"]},
+  {"id": "global_camera", "what": "per-shot pan/tilt (% of frame), zoom factor, roll (deg) from ORB + RANSAC similarity per frame pair; phase-correlation cross-check and translation-only fallback on low-feature textured frames", "path": "OpenCV", "status": "demonstrated", "tests": ["A01 (pan 0.469 %/frame truth, error < 10 %; measured 0.48 -> 2.5 %)", "A05 (orbit shots non-static)"]},
+  {"id": "residual_motion", "what": "non-camera motion: changed-area fraction after compensating the fitted camera; contiguous sequences with frame ranges", "path": "OpenCV", "status": "demonstrated", "tests": ["A01 (moving square on a static flat card found over the whole shot; no residual sequence in the pure pan shot)"]},
+  {"id": "camera_unobservable", "what": "reports 'insufficient_features' (unknown) on flat textureless frames instead of guessing", "path": "OpenCV", "status": "demonstrated", "tests": ["A01 (flat card shot)"]},
+  {"id": "lighting_colour", "what": "per-shot mean luma, p5/p95, contrast, highlight clip / shadow crush %, saturation, warm-cool, 16-bin luma histogram, top-5 palette bins", "path": "stdlib or numpy", "status": "measured, not ground-truthed", "tests": ["A01", "A02 (values produced)"]},
+  {"id": "composition", "what": "3x3 edge-energy grid, luma centroid, letterbox rows, left-right asymmetry on the mid frame; sharpness centre/border ratio (defocus cue)", "path": "stdlib (+OpenCV sharpness)", "status": "measured, not ground-truthed", "tests": ["A01"]},
+  {"id": "text_regions", "what": "count and boxes of text-like regions on each shot's mid frame (morphological heuristic, no OCR)", "path": "OpenCV", "status": "produced, not validated", "tests": ["A01 (zero regions on text-free clip)"], "gap": "no text fixture; misses rotated text (private clip HUD word not found)"},
+  {"id": "audio", "what": "EBU R128 loudness/LRA/true peak, silences, energy onsets, dominant frequency per 0.5 s, spectral flatness, envelope modulation 2-8 Hz", "path": "stdlib+ffmpeg (+numpy spectrum)", "status": "demonstrated", "tests": ["A01 (440 Hz tone, silence from 2.0 s)"]},
+  {"id": "contact_sheets_sequences", "what": "6-frame contact sheet per shot, up to 3 eight-frame residual-motion strips, kept mid frames; all sha256-pinned in the profile", "path": "stdlib+ffmpeg", "status": "demonstrated", "tests": ["A01", "A03 (tampered sheet refused on load)"]},
+  {"id": "requirements_and_candidates", "what": "mandatory: camera motion per shot (camera_motion), soundtrack (audio_track), fps/aspect (output constraints); advisory: 3D depth (webgl3d), text (text_render); candidates from the capability registry with test ids", "path": "stdlib", "status": "demonstrated", "tests": ["A01", "A04"]}
+ ],
+ "cannot_measure": [
+  {"item": "what moves (articulation, deformation, object identity, interactions, physics)", "level": "unknown unless annotated", "tests": ["A01 (slot left unknown)"]},
+  {"item": "parallax vs object motion; true 3D camera path", "reason": "a 2D similarity model; both appear as residual. An orbit reads as pan+roll", "tests": ["A05"]},
+  {"item": "dissolves, wipes, slow transitions", "reason": "only spans >= 3 high-difference frames that already passed the cut detector are labelled transition"},
+  {"item": "same-setup cuts on the stdlib path", "reason": "no registration check without OpenCV", "tests": ["A02"]},
+  {"item": "text content, fonts, rotated or very small text", "reason": "no OCR"},
+  {"item": "speech words, voice identity, music genre/identity, sound-effect classes", "reason": "no ASR / audio models (by design: no large models)"},
+  {"item": "materials (roughness, metalness, translucency), light positions", "reason": "palette and luma statistics only"}
+ ],
+ "failures_found_and_fixed": [
+  {"id": "F1", "what": "regex for ffmpeg metadata values used a character class [-0.9e+] and parsed 0-9 digits wrongly; every cut was missed", "fix": "[-+0-9.eE]+", "found_on": "private clip, first run"},
+  {"id": "F2", "what": "ffmpeg metadata print dropped one frame at the start of a stream with start_time 0.033 s, shifting every scan row by one", "fix": "align the scan to the decoded frames by correlating luma changes (offset -2..2, natural offset kept unless clearly worse)", "tests": ["A05 (absolute-difference alignment picked a wrong offset on the orbit render; replaced)"]},
+  {"id": "F3", "what": "a same-size swscale 'area' pass biased phase correlation by ~10 %", "fix": "no scaler when the size already matches; synthetic clip now 640 wide and measured through a real downscale"},
+  {"id": "F4", "what": "ORB(800, FAST 10) found too few features on testsrc2 at 320 px; mean aggregation let outlier pairs fake a roll", "fix": "ORB(2000, FAST 3), >= 12 inliers, medians + significance test, phase-correlation translation fallback on textured frames"},
+  {"id": "F5", "what": "same-scene camera jumps (orbit fixture cut at 60) were not confirmed as cuts", "fix": "registration-break confirmation (port of v0.6.2 cut_indep idea)", "tests": ["A05"]}
+ ]
+}

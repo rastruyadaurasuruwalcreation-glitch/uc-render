@@ -1,0 +1,75 @@
+{
+ "schema": "uc.manifest/1.1",
+ "project_id": "gh-compat-orbit",
+ "niche_id": "synthetic-test",
+ "reference_profile": "synthetic-ref@v1",
+ "output": {
+  "width": 640,
+  "height": 360,
+  "fps": 30
+ },
+ "timing": {
+  "driver": "fixed"
+ },
+ "visual_spec": {
+  "color": "sRGB/ACES filmic",
+  "camera": "40deg vertical FOV",
+  "note": "infrastructure fixture"
+ },
+ "engines": {
+  "orbit3d": {
+   "adapter": "threejs",
+   "scene": "root:uc/fixtures/orbit/scene.html",
+   "native_resolution": [
+    640,
+    360
+   ],
+   "recipe": "fixture:orbit"
+  },
+  "card": {
+   "adapter": "ffcard"
+  }
+ },
+ "tiers": {
+  "final": {
+   "frame_step": 1,
+   "scale": 1.0
+  },
+  "proxy": {
+   "frame_step": 2,
+   "scale": 0.5
+  }
+ },
+ "chunking": {
+  "mode": "fixed",
+  "frames": 10
+ },
+ "shots": [
+  {
+   "id": "S1",
+   "engine": "orbit3d",
+   "frames": [
+    0,
+    9
+   ],
+   "requires": [
+    "webgl3d"
+   ],
+   "data": {
+    "timeline": "timeline.json",
+    "params": "shot_params.json"
+   }
+  }
+ ],
+ "finishing": {
+  "temporal_filters": [],
+  "filters": []
+ },
+ "captions": null,
+ "audio": null,
+ "delivery": {
+  "crf": 18,
+  "preset": "medium"
+ },
+ "assets": []
+}

@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#000}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body><script type="module">
+// Original infrastructure fixture (no reference material): rounded cubes orbiting a plinth.
+// Contract: window.info.ready, window.renderFrame(i) -> {ms, url}. Per-frame state from /timeline.json.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+const T = await (await fetch('/timeline.json')).json();
+const SP = await (await fetch('/shot_params.json')).json();
+const W = 640, H = 360;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b0d12);
+const camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 100);
+scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x202020, 0.6));
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(4, 8, 6); key.castShadow = true; scene.add(key);
+const plinth = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.2, 0.4, 64), new THREE.MeshStandardMaterial({ color: 0x30343c, roughness: 0.6 }));
+plinth.receiveShadow = true; plinth.position.y = -0.2; scene.add(plinth);
+const cubes = [];
+for (let k = 0; k < 5; k++) {
+  const m = new THREE.Mesh(new RoundedBoxGeometry(0.6, 0.6, 0.6, 4, 0.1),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(k / 5, 0.6, 0.55), roughness: 0.35, metalness: 0.2 }));
+  m.castShadow = true; scene.add(m); cubes.push(m);
+}
+window.renderFrame = (i) => {
+  const F = T.frames.find(f => f.i === i); const S = SP[F.shot] || {}; const t0 = performance.now();
+  renderer.toneMappingExposure = S.exposure ?? 1.0;
+  camera.position.set(...F.cam); camera.lookAt(0, 0.6, 0);
+  cubes.forEach((c, k) => { const a = F.phase + k * 2 * Math.PI / 5; c.position.set(Math.cos(a) * 2, 0.6 + 0.3 * Math.sin(a * 2), Math.sin(a) * 2); c.rotation.set(a, a * 0.7, 0); });
+  renderer.render(scene, camera); renderer.getContext().finish();
+  return { ms: performance.now() - t0, url: renderer.domElement.toDataURL('image/png') };
+};
+window.info = { ready: true };
+</script></body></html>

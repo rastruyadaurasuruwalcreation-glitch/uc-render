@@ -1,0 +1,6 @@
+# uc.backend/1 — execution backend contract (implementation rules updated in Phase A.1)
+- `submit(tasks, tier, **kw)`: run or schedule render tasks. Outputs only through `Store.publish`, and only after `media.verify` matches the task's planned spec (frames, dims, fps, duration, streams). Real free-disk check with a reserve before scheduling; per-task timeout with process-tree kill.
+- `collect(from_dir, tasks, tier)`: import results produced elsewhere. Accepts only render tasks of the current plan; checks dir id == record id, record schema, task key, engine fingerprint + adapter version, declared vs actual sha256, probed media vs task spec, decoded content hash vs record. Rejects go to `quarantine/collect_*` with `reason.json`; never published.
+- `report(tasks, deep)`: derived states: missing / in-flight (advisory) / failed / rendered / durable / corrupt / unverified / flagged. `state()` restores a checksum-verified archived copy before declaring missing/corrupt and quarantines a corrupt archive. `flagged` (unresolved duplicate_mismatch) blocks completion until `uc resolve`.
+- Mutating commands on one project are serialised by `data_root/<project>/project.lock` (O_EXCL, stale-pid aware).
+Implemented: `local`. Prepared only: `github` (matrix + fail-closed workflow template + collector). Never triggered.

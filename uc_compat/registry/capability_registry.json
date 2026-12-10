@@ -1,0 +1,114 @@
+{
+ "schema": "uc.capreg/1",
+ "note": "Package registry. Eligibility counts only measured/observed evidence matching adapter + adapter_version + scene_or_recipe (+ scene_sha256 when pinned). Theoretical engine capabilities live on the adapter class and never count.",
+ "capabilities": {
+  "webgl3d": {
+   "kind": "engine",
+   "description": "real-time WebGL 3D scene rendered per frame"
+  },
+  "pbr_materials": {
+   "kind": "engine",
+   "description": "physically based materials"
+  },
+  "instancing": {
+   "kind": "engine",
+   "description": "GPU instanced meshes"
+  },
+  "postfx_bloom_dof": {
+   "kind": "engine",
+   "description": "bloom / depth-of-field post effects"
+  },
+  "subframe_motion_blur": {
+   "kind": "engine",
+   "description": "accumulated sub-frame motion blur"
+  },
+  "cpu_only": {
+   "kind": "engine",
+   "description": "runs without a GPU"
+  },
+  "title_card": {
+   "kind": "engine",
+   "description": "flat colour card (no text)"
+  },
+  "any_resolution": {
+   "kind": "output",
+   "description": "renders natively at the manifest output size"
+  },
+  "camera_motion": {
+   "kind": "engine",
+   "description": "the rendered camera moves within a shot (pan/tilt/zoom/orbit), measured on the engine's own output by the reference analyzer"
+  },
+  "keyframed_rigid_object_motion": {
+   "kind": "engine",
+   "description": "authored per-object transform animation (keyframes/splines over time) of independent rigid objects: lift, arc, exit/re-enter frame, land in a target slot. Phase B2: defined, NOT demonstrated"
+  },
+  "rigid_fracture_split": {
+   "kind": "engine",
+   "description": "an object splits into rigid pieces along authored lines and the pieces separate (pre-split geometry; no physics). Phase B2: defined, NOT demonstrated"
+  },
+  "emissive_glow": {
+   "kind": "engine",
+   "description": "self-lit (emissive) materials with a soft bloom halo that light their surroundings. Phase B2: defined, NOT demonstrated"
+  },
+  "animated_overlay_ui": {
+   "kind": "engine",
+   "description": "scene-attached graphic overlays (outlines, brackets, highlights) that appear, blink or follow objects. Phase B2: defined, NOT demonstrated"
+  }
+ },
+ "evidence": [
+  {
+   "capability": "webgl3d",
+   "adapter": "threejs",
+   "adapter_version": "1.1.0",
+   "test_id": "T01",
+   "scene_or_recipe": "fixture:orbit",
+   "scene_sha256": "a7459229db9d30d921f7e762f4ff954e1d7ca6d32f29b1ba214c927a99fa3405",
+   "evidence_level": "measured"
+  },
+  {
+   "capability": "cpu_only",
+   "adapter": "threejs",
+   "adapter_version": "1.1.0",
+   "test_id": "T01",
+   "scene_or_recipe": "fixture:orbit",
+   "scene_sha256": "a7459229db9d30d921f7e762f4ff954e1d7ca6d32f29b1ba214c927a99fa3405",
+   "evidence_level": "measured",
+   "note": "SwiftShader, no GPU on test host"
+  },
+  {
+   "capability": "title_card",
+   "adapter": "ffcard",
+   "adapter_version": "1.1.0",
+   "test_id": "T01",
+   "scene_or_recipe": "ffcard:flat_color",
+   "evidence_level": "measured"
+  },
+  {
+   "capability": "cpu_only",
+   "adapter": "ffcard",
+   "adapter_version": "1.1.0",
+   "test_id": "T01",
+   "scene_or_recipe": "ffcard:flat_color",
+   "evidence_level": "measured"
+  },
+  {
+   "capability": "any_resolution",
+   "adapter": "ffcard",
+   "adapter_version": "1.1.0",
+   "test_id": "T16",
+   "scene_or_recipe": "ffcard:flat_color",
+   "evidence_level": "measured",
+   "note": "640x360 (T01) and 320x180 (synthetic card fixture)"
+  },
+  {
+   "capability": "camera_motion",
+   "adapter": "threejs",
+   "adapter_version": "1.1.0",
+   "test_id": "A05",
+   "scene_or_recipe": "fixture:orbit",
+   "scene_sha256": "a7459229db9d30d921f7e762f4ff954e1d7ca6d32f29b1ba214c927a99fa3405",
+   "evidence_level": "measured",
+   "note": "A05 renders fixture_a with threejs and the analyzer measures non-static global camera motion in both orbit shots"
+  }
+ ]
+}

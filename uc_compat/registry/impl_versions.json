@@ -1,0 +1,46 @@
+{
+ "schema": "uc.impl_versions/1",
+ "note": "T37: if a listed source changes, its version string must change (re-keys outputs) and this file must be regenerated with tests/impl_versions.py --update. Line endings are normalised.",
+ "groups": {
+  "adapter:threejs": {
+   "version": "1.1.0",
+   "files": [
+    "uc/adapters/threejs.py",
+    "uc/adapters/threejs_render.mjs"
+   ],
+   "sha256": {
+    "uc/adapters/threejs.py": "bc4c579c6f9c6ca6c8cbdb6f24cd7a07512224137c66efdabd9ff86bb194fadc",
+    "uc/adapters/threejs_render.mjs": "c368a9982ae805e0df5387645c9704b9739ee082c75bc2d413a46b2801184a46"
+   }
+  },
+  "adapter:ffcard": {
+   "version": "1.1.0",
+   "files": [
+    "uc/adapters/ffcard.py"
+   ],
+   "sha256": {
+    "uc/adapters/ffcard.py": "3c3b6062d1ea21b20afb8e9abb5fb2bafff559e5bb53386b3a467da7c849ed91"
+   }
+  },
+  "chunk_encode": {
+   "version": "uc.chunk-encode/2",
+   "files": [
+    "uc/backends/local.py"
+   ],
+   "sha256": {
+    "uc/backends/local.py": "b86a4a4c9948a091b1581e62747679464234a4645a34af322d91574f17c545ac"
+   }
+  },
+  "finish_visual+master": {
+   "version": "uc.finish-visual/2|uc.master/2",
+   "files": [
+    "uc/finish.py",
+    "uc/encoders.py"
+   ],
+   "sha256": {
+    "uc/finish.py": "b13df14a67d5cb3228c5716c226c7b3705f1d4252d3d5e73c231aecfd305deaa",
+    "uc/encoders.py": "f9eb7da75fcddda11b7b4a69e445edaf6adc478f7acdd3ee0c625402ec3d13f2"
+   }
+  }
+ }
+}

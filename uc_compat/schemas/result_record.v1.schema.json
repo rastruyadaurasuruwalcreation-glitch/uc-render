@@ -1,0 +1,26 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "uc.result/1.1",
+ "title": "Immutable attempt result record v1.1 (tasks/<task_id>/attempts/<attempt_id>.json, written once)",
+ "description": "1.1 (Phase A.1): media probe, task_key_sha, engine_fp_sha, adapter_version, audio_adjustment, timeout failure class. File name kept (major version 1).",
+ "type": "object",
+ "required": ["schema", "task_id", "attempt_id", "outcome", "finished"],
+ "properties": {
+  "schema": {"enum": ["uc.result/1.1", "uc.result/1"]},
+  "task_id": {"type": "string", "pattern": "^[rvm]_[0-9a-f]{24}$", "description": "logical task = stage prefix + hash of that stage's inputs only"},
+  "attempt_id": {"type": "string", "minLength": 8, "description": "one execution attempt; many per task allowed"},
+  "outcome": {"enum": ["published", "duplicate_identical", "duplicate_mismatch", "failed"]},
+  "failure_class": {"enum": ["technical", "creative", "timeout"]},
+  "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "content_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of decoded framemd5 list"},
+  "frames": {"type": "integer", "minimum": 0}, "stage": {"enum": ["render", "visual", "master"]},
+  "task_key_sha": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "engine_fp_sha": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "adapter_version": {"type": ["string", "null"]},
+  "media": {"type": "object", "description": "probed output (width, height, fps, frames, streams, durations)"},
+  "audio_adjustment": {"type": ["object", "null"]},
+  "settings_actual": {"type": "object", "description": "resolution, fps, codec actually produced"},
+  "render_s": {"type": "number"}, "encode_s": {"type": "number"}, "setup_s": {"type": ["number", "null"]},
+  "seams": {"type": "array"}, "message": {"type": "string"}
+ }
+}

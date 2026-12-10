@@ -1,0 +1,14 @@
+{
+ "_note": "Config for the (inactive) GitHub Actions template. Paths are relative to this file (repo root). Contains no credentials.",
+ "data_root": "uc_data",
+ "archive_root": "uc_archive",
+ "knowledge_root": "knowledge",
+ "roots": {"uc": "."},
+ "node": "node",
+ "node_modules": "engine_env/node_modules",
+ "env": {"PLAYWRIGHT_BROWSERS_PATH": "engine_env/ms-playwright"},
+ "plugins": [],
+ "capability_registries": [],
+ "limits": {"task_timeout_s": 3000, "session_start_timeout_s": 180, "lock_stale_after_s": 86400},
+ "storage": {"budget_gb": 10, "min_free_gb": 2, "keep_if_render_seconds_over": 120, "bytes_per_frame_estimate": 1500000}
+}

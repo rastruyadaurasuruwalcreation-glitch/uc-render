@@ -1,0 +1,133 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "uc.promotion/1",
+ "title": "Promotion of a technical mechanism to the universal scope (scope 1)",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "mechanism_id",
+  "kind",
+  "description",
+  "mechanism",
+  "evidence",
+  "source_scope",
+  "approval_id"
+ ],
+ "properties": {
+  "schema": {
+   "const": "uc.promotion/1"
+  },
+  "mechanism_id": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+  },
+  "kind": {
+   "enum": [
+    "technical_mechanism",
+    "creative",
+    "style",
+    "reference"
+   ]
+  },
+  "description": {
+   "type": "string",
+   "minLength": 10
+  },
+  "mechanism": {
+   "type": "object",
+   "description": "technical parameters only (no style/creative keys)"
+  },
+  "capability_ids": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "evidence": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "adapter",
+     "adapter_version",
+     "test_id",
+     "scene_or_recipe",
+     "evidence_level",
+     "artifact"
+    ],
+    "properties": {
+     "adapter": {
+      "type": "string"
+     },
+     "adapter_version": {
+      "type": "string"
+     },
+     "test_id": {
+      "type": "string"
+     },
+     "scene_or_recipe": {
+      "type": "string"
+     },
+     "evidence_level": {
+      "enum": [
+       "measured",
+       "observed",
+       "inferred",
+       "unknown"
+      ]
+     },
+     "artifact": {
+      "type": "object",
+      "required": [
+       "path",
+       "sha256"
+      ],
+      "properties": {
+       "path": {
+        "type": "string"
+       },
+       "sha256": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "source_scope": {
+   "type": "object",
+   "properties": {
+    "niche_id": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "project": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "reference_profile": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "approved_by": {
+   "type": "string",
+   "description": "legacy free text; NEVER trusted as approval"
+  },
+  "approval_id": {
+   "type": "string",
+   "pattern": "^ap_[0-9a-f]{16,}$",
+   "description": "id of a uc.approval/1 record of kind 'promotion' written by `uc approve --user-decision`"
+  }
+ }
+}

@@ -1,0 +1,116 @@
+# Universal Creator OS - GitHub compatibility test (ONE job, ONE render task of the ORIGINAL orbit fixture).
+# Installed as .github/workflows/uc_compat.yml by `tools/github_compat_run.py run` in the user's OWN repository, with the
+# code under uc_compat/ (added on top of the existing branch; nothing else in the repository is touched), only after
+# the user's written authorization. No reference material, no knowledge data beyond the synthetic fixture, no secrets.
+# Security: inputs are never interpolated into `run:` scripts; they reach steps as env vars, are regex-validated,
+# and passed as argv. ${{ }} appears only in run-name, env and with.
+name: uc-compat
+run-name: uc-compat ${{ inputs.run_tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      task_ids: {description: "render task id from compat_plan.json (computed locally)", required: true}
+      run_tag: {description: "unique tag used to find this run (hex)", required: true}
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+    working-directory: uc_compat
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      UC_TASK_IDS: ${{ inputs.task_ids }}
+      UC_RUN_TAG: ${{ inputs.run_tag }}
+      UC_CONFIG: uc.config.github.json
+      UC_PROJECT: examples/gh-compat/project/project.json
+    steps:
+      - name: t_start
+        working-directory: .
+        run: echo "{\"job_start\": $(date +%s.%N)" > "$RUNNER_TEMP/timings.part"
+      - name: Validate inputs (regex; fail closed)
+        working-directory: .
+        run: |
+          set -euo pipefail
+          [[ "$UC_TASK_IDS" =~ ^r_[0-9a-f]{24}$ ]] || { echo "bad task id"; exit 1; }
+          [[ "$UC_RUN_TAG" =~ ^[0-9a-f]{8,32}$ ]] || { echo "bad run tag"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Install ffmpeg
+        run: |
+          set -euo pipefail
+          echo ", \"ffmpeg_start\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          echo ", \"ffmpeg_end\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
+      - name: npm ci
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          echo ", \"npm_ci_start\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
+          set +e
+          npm ci --prefix engine_env --ignore-scripts > out/npm_ci.log 2>&1
+          rc=$?
+          set -e
+          echo ", \"npm_ci_end\": $(date +%s.%N), \"npm_ci_rc\": $rc" >> "$RUNNER_TEMP/timings.part"
+          cat out/npm_ci.log
+          exit $rc
+      - name: Install headless Chromium
+        run: |
+          set -euo pipefail
+          echo ", \"browser_start\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
+          cd engine_env && PLAYWRIGHT_BROWSERS_PATH=ms-playwright npx playwright-core install chromium-headless-shell
+          echo ", \"browser_end\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
+      - name: Runner specs
+        if: always()
+        run: |
+          mkdir -p out
+          {
+            echo "## uname"; uname -a
+            echo "## os-release"; cat /etc/os-release
+            echo "## nproc"; nproc
+            echo "## free -m"; free -m
+            echo "## lscpu"; lscpu | grep -E "Model name|Architecture|^CPU\(s\)|Thread|Core|Socket|MHz|L2|L3"
+            echo "## df -h ."; df -h .
+            echo "## python"; python3 --version
+            echo "## node"; node --version; npm --version
+            echo "## ffmpeg"; ffmpeg -version | head -1
+            echo "## browsers"; ls engine_env/ms-playwright 2>/dev/null
+            echo "## chromium"; for b in engine_env/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell engine_env/ms-playwright/chromium_headless_shell-*/*/headless_shell; do [ -x "$b" ] && { echo "$b" | sed 's#.*/ms-playwright/##'; "$b" --version 2>&1 | head -2; }; done
+            echo "## node_modules versions"; node -p "require('./engine_env/node_modules/three/package.json').version + ' three; ' + require('./engine_env/node_modules/playwright-core/package.json').version + ' playwright-core'"
+          } > out/environment.txt 2>&1 || true
+          cat out/environment.txt
+      - name: Remote plan (task ids)
+        run: |
+          set -euo pipefail
+          python3 -m uc --config "$UC_CONFIG" plan "$UC_PROJECT" --tier final > out/remote_plan.json
+          cat out/remote_plan.json
+      - name: Render
+        run: |
+          set -euo pipefail
+          REMOTE_TID=$(python3 -c "import json;r=json.load(open('out/remote_plan.json'))['render'];assert len(r)==1;print(r[0]['task_id'])")
+          [[ "$REMOTE_TID" =~ ^r_[0-9a-f]{24}$ ]] || { echo "bad remote task id"; exit 1; }
+          if [[ "$REMOTE_TID" == "$UC_TASK_IDS" ]]; then M=true; else M=false; fi
+          echo "{\"local_task_id\": \"$UC_TASK_IDS\", \"remote_task_id\": \"$REMOTE_TID\", \"match\": $M}" > out/task_ids.json
+          cat out/task_ids.json
+          # one task either way: the dispatched id when it matches, else the remote plan's own single task (same frames)
+          echo ", \"render_start\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
+          python3 -m uc --config "$UC_CONFIG" run-tasks "$UC_PROJECT" --tier final --task-ids "$REMOTE_TID" --export out/chunks/
+          echo ", \"render_end\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
+          for c in out/chunks/*/chunk.mkv; do
+            sha256sum "$c" > out/chunk.sha256
+            ffmpeg -v error -i "$c" -map 0:v:0 -f framehash -hash sha256 out/frames.framehash
+          done
+          cat out/chunk.sha256 out/frames.framehash
+      - name: Finish timings
+        if: always()
+        run: |
+          mkdir -p out
+          echo ", \"upload_start\": $(date +%s.%N)}" >> "$RUNNER_TEMP/timings.part"
+          tr -d '\n' < "$RUNNER_TEMP/timings.part" > out/timings.json
+          cat out/timings.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "uc-compat-${{ inputs.run_tag }}", path: uc_compat/out/, retention-days: 1, if-no-files-found: error}

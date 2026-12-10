@@ -1,0 +1,7 @@
+1
+00:00:00,000 --> 00:00:02,000
+Infrastructure fixture A
+
+2
+00:00:02,000 --> 00:00:04,500
+Not a creative sample.
