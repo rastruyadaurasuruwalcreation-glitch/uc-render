@@ -1,0 +1,128 @@
+# Universal Creator: bounded software-performance regression test.
+# Add as .github/workflows/uc_performance_probe.yml; dispatch manually.
+# The approved Sorting Station source is checked out read-only at its original commit.
+name: UC - Sorting Station performance probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 97e1b76d9bcc21a3914ba466987c0bbfc3e7d6b3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: uc_prod/engine_env/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: uc_prod/engine_env/ms-playwright
+          key: pw-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_prod/engine_env/package-lock.json') }}-hs-ffmpeg
+      - name: Prepare existing engine
+        working-directory: uc_prod/engine_env
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          PLAYWRIGHT_BROWSERS_PATH=ms-playwright npx playwright-core install chromium-headless-shell ffmpeg
+          command -v ffmpeg
+          command -v ffprobe
+      - name: Compare original and experimental rendering
+        working-directory: uc_prod
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, shutil, subprocess, tempfile, time
+          P = pathlib.Path
+          root = P.cwd()
+          src = root / 'examples/sorting-station-v1'
+          nm = root / 'engine_env/node_modules'
+          original = src / 'scene.html'
+          renderer = root / 'uc/adapters/threejs_render.mjs'
+          out = root / 'perf_probe'
+          out.mkdir(exist_ok=False)
+          # Known original timing samples: quiet, worst observed, and landing.
+          frames = [10, 75, 145]
+          modes = [('baseline', 1920, 1080, {'quality':'final'}),
+                   ('cap6', 1920, 1080, {'quality':'final','sample_cap':6}),
+                   ('native_proxy', 480, 270, {'quality':'proxy'})]
+          env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH=str(root/'engine_env/ms-playwright'))
+          def sha(p):
+              return hashlib.sha256(p.read_bytes()).hexdigest()
+          def replace_once(s, old, new):
+              if s.count(old) != 1:
+                  raise RuntimeError('Source changed; refuse to patch unknown implementation: '+old[:80])
+              return s.replace(old, new, 1)
+          def run(args, **kw):
+              return subprocess.run(args, check=True, capture_output=True, text=True, **kw)
+          def image_size(p):
+              d=json.loads(run(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','json',str(p)],timeout=30).stdout)
+              return [d['streams'][0]['width'],d['streams'][0]['height']]
+          def metric(a,b,kind):
+              r=run(['ffmpeg','-hide_banner','-i',str(a),'-i',str(b),'-lavfi',kind,'-f','null','-'],timeout=60)
+              pattern=r'average:([\d.]+|inf)' if kind=='psnr' else r'All:([\d.]+)'
+              m=re.search(pattern,r.stderr)
+              if not m: raise RuntimeError('Metric missing: '+kind)
+              return 'inf' if m[1]=='inf' else float(m[1])
+          report={'schema':'uc.performance_probe/1','baseline_commit':'97e1b76d9bcc21a3914ba466987c0bbfc3e7d6b3',
+                  'source_sha256':sha(original),'renderer_sha256':sha(renderer),'frames':frames,
+                  'cpu_count':os.cpu_count(),'cpu_info':run(['lscpu'],timeout=10).stdout,
+                  'ffmpeg':run(['ffmpeg','-version'],timeout=10).stdout.splitlines()[0],
+                  'note':'Experimental samples only. No production quality approval or whole-video speed claim. PNG export included in frame wall time.',
+                  'modes':{},'comparisons':[]}
+          def save():
+              (out/'report.json').write_text(json.dumps(report,indent=2)+'\n')
+          save()
+          with tempfile.TemporaryDirectory(prefix='uc-perf-') as d:
+              temp=P(d)
+              # Instrument copies only; baseline algorithm is unchanged.
+              scene_text=replace_once(original.read_text(),"const Q = Object.assign({}, LOOK.quality[HP.quality || 'final']);",
+                  "const Q = Object.assign({}, LOOK.quality[HP.quality || 'final']);\nif (Number.isInteger(HP.sample_cap)) Q.max_samples = Math.max(Q.min_samples, Math.min(Q.max_samples, HP.sample_cap));")
+              scene=temp/'scene.html';scene.write_text(scene_text)
+              data_dir=temp/'data';data_dir.mkdir()
+              for filename in ('timeline.json','shot_params.json'):
+                  shutil.copy2(src/filename,data_dir/filename)
+              adapter=temp/'renderer.mjs'
+              adapter.write_text(replace_once(renderer.read_text(),
+                  'out.frames.push({ i, wall_ms: Date.now() - w0 });',
+                  'out.frames.push({ i, wall_ms: Date.now() - w0, scene_ms: r.ms, samples: r.samples, motion_px: r.motion_px });'))
+              for name,w,h,params in modes:
+                  target=out/name;target.mkdir()
+                  task={'task_id':'probe_'+name,'data_dir':str(data_dir),'out_dir':str(target),'frames':frames,'params':params}
+                  started=time.monotonic()
+                  # Bound each variant independently. No retry or full animation render.
+                  result=subprocess.run(['node',str(adapter),str(scene),str(nm),str(w),str(h)],input=json.dumps(task)+'\n',capture_output=True,text=True,env=env,timeout=540)
+                  (target/'renderer.stdout.log').write_text(result.stdout)
+                  (target/'renderer.stderr.log').write_text(result.stderr)
+                  if result.returncode: raise RuntimeError('Renderer exited '+str(result.returncode))
+                  records=[json.loads(line) for line in result.stdout.splitlines() if line.strip()]
+                  if len(records)!=2 or not records[0].get('ready') or not records[1].get('ok'):
+                      raise RuntimeError('Renderer failed: '+str(records)[:1000])
+                  data=records[1]
+                  if [r['i'] for r in data['frames']]!=frames: raise RuntimeError('Frame identity mismatch')
+                  for k,r in enumerate(data['frames']):
+                      img=target/f'f_{k:06d}.png'
+                      if image_size(img)!=[w,h]:raise RuntimeError('Wrong rendered size')
+                      new=target/f'frame_{r["i"]:03d}.png';img.rename(new)
+                      r.update(image=new.name,sha256=sha(new),dimensions=[w,h])
+                  report['modes'][name]={'width':w,'height':h,'params':params,'startup_ms':records[0].get('launch_ms'),'setup_ms':data.get('setup_ms'),'total_s':round(time.monotonic()-started,3),'frames':data['frames']}
+                  save()
+              for i,a,b in zip(frames,report['modes']['baseline']['frames'],report['modes']['cap6']['frames']):
+                  x=out/'baseline'/a['image'];y=out/'cap6'/b['image']
+                  report['comparisons'].append({'frame':i,'baseline_samples':a['samples'],'candidate_samples':b['samples'],'baseline_s':a['wall_ms']/1000,'candidate_s':b['wall_ms']/1000,'speed_ratio':round(a['wall_ms']/max(b['wall_ms'],1),3),'psnr':metric(x,y,'psnr'),'ssim':metric(x,y,'ssim'),'pixel_file_identical':a['sha256']==b['sha256']})
+              report['sampled_frame_speed_ratio']=round(sum(r['baseline_s'] for r in report['comparisons'])/sum(r['candidate_s'] for r in report['comparisons']),3)
+              save()
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: uc-sorting-performance-probe
+          path: uc_prod/perf_probe/
+          retention-days: 3
+          if-no-files-found: warn
