@@ -76,7 +76,22 @@ def engine_identity(ad, prof, manifest):
             "encoder": chunk_encoder()}
 
 
+class FFmpegVersionError(ManifestError):
+    pass
+
+
+def check_ffmpeg(cfg):
+    """Fail closed when the config pins an ffmpeg version and the ffmpeg on PATH is another one (v0.4.1)."""
+    want = cfg.raw.get("ffmpeg_required")
+    if want:
+        from .util import ffmpeg_version
+        got = ffmpeg_version()
+        if got != want:
+            raise FFmpegVersionError(f"ffmpeg {got} on PATH, config requires {want} (pinned build; refusing to plan)")
+
+
 def build(manifest, cfg, tier_name="final"):
+    check_ffmpeg(cfg)
     tier = tier_settings(manifest, tier_name)
     tier_key = {k: v for k, v in tier.items()}
     render_tasks, fp_cache = [], {}

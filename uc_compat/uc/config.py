@@ -15,6 +15,13 @@ class Config:
         self.raw = {**DEFAULTS, **data}
         self.base = self.path.parent
         st = dict(DEFAULTS["storage"]); st.update(data.get("storage", {})); self.raw["storage"] = st
+        # pinned ffmpeg (v0.4.1): `ffmpeg_dir` puts a pinned build first on PATH for this process and every engine
+        # subprocess; `ffmpeg_required` (major.minor.patch) makes planning fail closed on any other version.
+        fd = self.raw.get("ffmpeg_dir")
+        if fd:
+            d = str(self.p(fd))
+            if d not in os.environ.get("PATH", "").split(os.pathsep):
+                os.environ["PATH"] = d + os.pathsep + os.environ.get("PATH", "")
 
     def p(self, value):
         if value is None:

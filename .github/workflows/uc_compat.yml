@@ -1,4 +1,5 @@
 # Universal Creator OS - GitHub compatibility test (ONE job, ONE render task of the ORIGINAL orbit fixture).
+# v0.4.1: pinned ffmpeg (BtbN release, sha256-verified, cached), npm + Playwright caches, task-id gate.
 # Installed as .github/workflows/uc_compat.yml by `tools/github_compat_run.py run` in the user's OWN repository, with the
 # code under uc_compat/ (added on top of the existing branch; nothing else in the repository is touched), only after
 # the user's written authorization. No reference material, no knowledge data beyond the synthetic fixture, no secrets.
@@ -39,13 +40,17 @@ jobs:
           [[ "$UC_RUN_TAG" =~ ^[0-9a-f]{8,32}$ ]] || { echo "bad run tag"; exit 1; }
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: {node-version: 22}
+        with: {node-version: 22, cache: npm, cache-dependency-path: uc_compat/engine_env/package-lock.json}
+      - name: Cache pinned ffmpeg
+        uses: actions/cache@v4
+        with: {path: ~/uc-ffmpeg, key: "ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_compat/engine_env/ffmpeg_pin.json') }}"}
       - name: Install ffmpeg
         run: |
           set -euo pipefail
           echo ", \"ffmpeg_start\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          echo ", \"ffmpeg_end\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
+          bash tools/gh_setup_ffmpeg.sh engine_env/ffmpeg_pin.json "$HOME/uc-ffmpeg" 2> "$RUNNER_TEMP/ffsrc.txt"
+          cat "$RUNNER_TEMP/ffsrc.txt"
+          echo ", \"ffmpeg_end\": $(date +%s.%N), \"ffmpeg_source\": \"$(sed -n 's/^ffmpeg_source=//p' "$RUNNER_TEMP/ffsrc.txt")\"" >> "$RUNNER_TEMP/timings.part"
       - name: npm ci
         run: |
           set -euo pipefail
@@ -58,11 +63,16 @@ jobs:
           echo ", \"npm_ci_end\": $(date +%s.%N), \"npm_ci_rc\": $rc" >> "$RUNNER_TEMP/timings.part"
           cat out/npm_ci.log
           exit $rc
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with: {path: uc_compat/engine_env/ms-playwright, key: "pw-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_compat/engine_env/package-lock.json') }}-hs-ffmpeg"}
       - name: Install headless Chromium
         run: |
           set -euo pipefail
           echo ", \"browser_start\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
-          cd engine_env && PLAYWRIGHT_BROWSERS_PATH=ms-playwright npx playwright-core install chromium-headless-shell
+          # the same browser build set as the local engine env (chromium_headless_shell + playwright's ffmpeg build):
+          # build folder names are part of the engine fingerprint
+          cd engine_env && PLAYWRIGHT_BROWSERS_PATH=ms-playwright npx playwright-core install chromium-headless-shell ffmpeg
           echo ", \"browser_end\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
       - name: Runner specs
         if: always()
@@ -88,17 +98,18 @@ jobs:
           set -euo pipefail
           python3 -m uc --config "$UC_CONFIG" plan "$UC_PROJECT" --tier final > out/remote_plan.json
           cat out/remote_plan.json
+      - name: Task-id gate (compat mode records and continues; production mode fails closed)
+        run: |
+          set -euo pipefail
+          python3 tools/gh_gate.py --config "$UC_CONFIG" --project "$UC_PROJECT" --tier final --dispatched "$UC_TASK_IDS" --mode compat --out out/task_ids.json > "$RUNNER_TEMP/ids.txt"
+          cat out/task_ids.json
       - name: Render
         run: |
           set -euo pipefail
-          REMOTE_TID=$(python3 -c "import json;r=json.load(open('out/remote_plan.json'))['render'];assert len(r)==1;print(r[0]['task_id'])")
-          [[ "$REMOTE_TID" =~ ^r_[0-9a-f]{24}$ ]] || { echo "bad remote task id"; exit 1; }
-          if [[ "$REMOTE_TID" == "$UC_TASK_IDS" ]]; then M=true; else M=false; fi
-          echo "{\"local_task_id\": \"$UC_TASK_IDS\", \"remote_task_id\": \"$REMOTE_TID\", \"match\": $M}" > out/task_ids.json
-          cat out/task_ids.json
-          # one task either way: the dispatched id when it matches, else the remote plan's own single task (same frames)
+          IDS=$(tail -1 "$RUNNER_TEMP/ids.txt")
+          [[ "$IDS" =~ ^r_[0-9a-f]{24}(,r_[0-9a-f]{24})*$ ]] || { echo "bad ids"; exit 1; }
           echo ", \"render_start\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
-          python3 -m uc --config "$UC_CONFIG" run-tasks "$UC_PROJECT" --tier final --task-ids "$REMOTE_TID" --export out/chunks/
+          python3 -m uc --config "$UC_CONFIG" run-tasks "$UC_PROJECT" --tier final --task-ids "$IDS" --export out/chunks/
           echo ", \"render_end\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
           for c in out/chunks/*/chunk.mkv; do
             sha256sum "$c" > out/chunk.sha256
