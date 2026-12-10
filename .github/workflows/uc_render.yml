@@ -38,7 +38,8 @@ jobs:
     steps:
       - name: t_start
         working-directory: .
-        run: echo "{\"job_start\": $(date +%s.%N)" > "$RUNNER_TEMP/timings.part"
+        run: |
+          echo "{\"job_start\": $(date +%s.%N)" > "$RUNNER_TEMP/timings.part"
       - name: Validate inputs (regex; fail closed)
         working-directory: .
         run: |
