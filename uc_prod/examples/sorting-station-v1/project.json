@@ -1,0 +1,124 @@
+{
+ "schema": "uc.manifest/1.1",
+ "project_id": "sorting-station-v1",
+ "niche_id": "example-private",
+ "reference_profile": "ref-segment-a@v3",
+ "mode": "production",
+ "purpose": "production",
+ "output": {
+  "width": 1920,
+  "height": 1080,
+  "fps": 30
+ },
+ "timing": {
+  "driver": "fixed"
+ },
+ "visual_spec": {
+  "note": "original Sorting Station scene; choreo:spline-v1; ACES filmic, sRGB"
+ },
+ "engines": {
+  "station": {
+   "adapter": "threejs",
+   "scene": "scene.html",
+   "native_resolution": [
+    1920,
+    1080
+   ],
+   "recipe": "choreo:spline-v1"
+  }
+ },
+ "tiers": {
+  "final": {
+   "frame_step": 1,
+   "scale": 1.0
+  },
+  "proxy": {
+   "frame_step": 3,
+   "scale": 0.25
+  }
+ },
+ "chunking": {
+  "mode": "fixed",
+  "frames": 15
+ },
+ "shots": [
+  {
+   "id": "S1",
+   "engine": "station",
+   "frames": [
+    0,
+    179
+   ],
+   "requires": [
+    "webgl3d",
+    "camera_motion"
+   ],
+   "data": {
+    "timeline": "timeline.json",
+    "params": "shot_params.json"
+   }
+  }
+ ],
+ "requirement_bindings": [
+  {
+   "requirement": "req_camera_S01",
+   "scope": "shots",
+   "shots": [
+    "S1"
+   ]
+  },
+  {
+   "requirement": "req_camera_S04",
+   "scope": "shots",
+   "shots": [
+    "S1"
+   ]
+  },
+  {
+   "requirement": "req_camera_S05",
+   "scope": "shots",
+   "shots": [
+    "S1"
+   ]
+  },
+  {
+   "requirement": "req_camera_S06",
+   "scope": "shots",
+   "shots": [
+    "S1"
+   ]
+  },
+  {
+   "requirement": "req_soundtrack",
+   "scope": "project"
+  },
+  {
+   "requirement": "req_format",
+   "scope": "project"
+  }
+ ],
+ "finishing": {
+  "temporal_filters": [],
+  "filters": []
+ },
+ "captions": null,
+ "audio": {
+  "path": "tone_bed.wav",
+  "policy": "require_exact",
+  "tolerance_s": 0.02,
+  "required": true
+ },
+ "delivery": {
+  "crf": 14,
+  "preset": "slow"
+ },
+ "assets": [
+  {
+   "id": "tone_bed",
+   "path": "tone_bed.wav",
+   "sha256": "5ac969b64786f599c0250863ddb262e17ebed5ece3f50c039a5a4ca6ebe109e0",
+   "license": "original, synthesized with ffmpeg aevalsrc in this project",
+   "source": "make_project.py"
+  }
+ ]
+}

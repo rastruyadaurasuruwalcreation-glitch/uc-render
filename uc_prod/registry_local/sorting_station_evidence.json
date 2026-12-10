@@ -1,0 +1,27 @@
+{
+ "schema": "uc.capreg/1",
+ "note": "Machine-local evidence for the original Sorting Station scene (recipe choreo:spline-v1). Public-safe: no reference data.",
+ "capabilities": {},
+ "evidence": [
+  {
+   "capability": "webgl3d",
+   "adapter": "threejs",
+   "adapter_version": "1.1.0",
+   "test_id": "SS01",
+   "scene_or_recipe": "choreo:spline-v1",
+   "scene_sha256": "3087775d6584483f07c3e78cc0b3b46031a2de5198f477b2b4db1fb461ec1aeb",
+   "evidence_level": "measured",
+   "note": "SS01: the scene's own proxy render (480x270, 10 fps, 60 frames) measured by uc.analyze.worker: non-static camera in every analysed segment; pull-back zoom 0.68 on frames 75-179 (fit coverage 0.94)"
+  },
+  {
+   "capability": "camera_motion",
+   "adapter": "threejs",
+   "adapter_version": "1.1.0",
+   "test_id": "SS01",
+   "scene_or_recipe": "choreo:spline-v1",
+   "scene_sha256": "3087775d6584483f07c3e78cc0b3b46031a2de5198f477b2b4db1fb461ec1aeb",
+   "evidence_level": "measured",
+   "note": "SS01: the scene's own proxy render (480x270, 10 fps, 60 frames) measured by uc.analyze.worker: non-static camera in every analysed segment; pull-back zoom 0.68 on frames 75-179 (fit coverage 0.94)"
+  }
+ ]
+}

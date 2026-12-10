@@ -1,0 +1,49 @@
+{
+ "schema": "uc.lock/1",
+ "tested_on": {
+  "os": "Debian 13.8",
+  "arch": "aarch64",
+  "cpus": 2,
+  "gpu": "none",
+  "date": "2026-12-10"
+ },
+ "python": {
+  "version": "3.12.16",
+  "packages": "standard library only"
+ },
+ "node": {
+  "version": "22.23.5",
+  "packages": {
+   "three": "0.187.0",
+   "playwright-core": "1.65.1"
+  }
+ },
+ "browser": {
+  "name": "chromium_headless_shell",
+  "build": "1255",
+  "gl": "ANGLE -> SwiftShader (CPU)"
+ },
+ "ffmpeg": {
+  "version": "7.1.6",
+  "required": [
+   "ffv1",
+   "libx264",
+   "psnr",
+   "concat demuxer",
+   "mov_text"
+  ]
+ },
+ "engine_env_package_json": {
+  "dependencies": {
+   "three": "0.187.0",
+   "playwright-core": "1.65.1"
+  }
+ },
+ "notes": [
+  "Render keys include three, playwright-core, browser build, scene checksum and adapter version, so any upgrade re-keys render tasks instead of mixing outputs.",
+  "Windows: untested. Code uses pathlib, no hardcoded paths; T03 and T26 use POSIX process semantics."
+ ],
+ "engine_env_package_lock": "engine_env/package-lock.json (lockfileVersion 3; three 0.187.0, playwright-core 1.65.1 with sha512 integrity; generated offline 2026-12-10)",
+ "uc_version": "0.2.0-phaseA1",
+ "task_key_policy": "Keys use normalised versions only (ffmpeg major.minor.patch, browser build dir names, three/playwright versions, adapter/encoder impl ids) and line-ending-normalised content hashes - never paths, host names or full tool banners."
+}

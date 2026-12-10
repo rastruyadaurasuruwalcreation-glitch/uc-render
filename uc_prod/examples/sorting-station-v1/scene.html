@@ -1,0 +1,309 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body><script type="module">
+// "Sorting Station" - original scene (no reference media, textures or audio). Recipe choreo:spline-v1:
+// authored keyframes (timeline.json globals) -> time-parameterised cubic Hermite splines in world space, with
+// camera-relative waypoints resolved against the camera path. Stateless: frame i depends only on timeline[i].
+// Look: emissive tiles + bloom, mild DOF, pooled spot lights with soft shadows, sub-frame accumulation motion blur
+// (shutter 180 deg, adaptive sample count) with sub-pixel jitter (anti-aliasing).
+// Contract: window.info.ready, window.renderFrame(i) -> {ms, url}; window.telemetry(i) -> scene-side measurements.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { TexturePass } from 'three/addons/postprocessing/TexturePass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const T = await (await fetch('/timeline.json')).json();
+let HP = {}; try { HP = JSON.parse(decodeURIComponent(location.hash.slice(1) || '{}')); } catch (e) {}
+const C = T.choreo, LOOK = T.look, FPS = T.fps;
+const Q = Object.assign({}, LOOK.quality[HP.quality || 'final']);
+const W = window.innerWidth, H = window.innerHeight;
+
+// ---------------------------------------------------------------- renderer
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(1); renderer.setSize(W, H);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = LOOK.exposure;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(LOOK.background);
+scene.fog = new THREE.FogExp2(LOOK.background, LOOK.fog_density);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = LOOK.env_intensity;
+const camera = new THREE.PerspectiveCamera(C.camera.fov, W / H, 0.05, 80);
+
+// ---------------------------------------------------------------- deterministic noise
+function hash2(x, y) { let h = (x * 374761393 + y * 668265263 + C.seed * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function vnoise(x, y) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi; const s = t => t * t * (3 - 2 * t);
+  const a = hash2(xi, yi), b = hash2(xi + 1, yi), c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
+  return a + (b - a) * s(xf) + (c - a) * s(yf) + (a - b - c + d) * s(xf) * s(yf); }
+
+// ---------------------------------------------------------------- column field (instanced heightfield)
+const F = C.field;
+{
+  const geo = new RoundedBoxGeometry(F.pitch * 0.94, 1, F.pitch * 0.94, 2, 0.035);
+  const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffffff, roughness: 0.62, metalness: 0.15, clearcoat: 0.25, clearcoatRoughness: 0.5 });
+  const n = F.nx * F.nz, im = new THREE.InstancedMesh(geo, mat, n);
+  const m4 = new THREE.Matrix4(), col = new THREE.Color(); let k = 0;
+  for (let ix = 0; ix < F.nx; ix++) for (let iz = 0; iz < F.nz; iz++) {
+    const x = (ix - (F.nx - 1) / 2) * F.pitch, z = (iz - (F.nz - 1) / 2) * F.pitch;
+    let top = F.base_top - F.amp * (0.65 * vnoise(x * 0.35, z * 0.35) + 0.35 * vnoise(x * 1.1 + 7, z * 1.1 + 3));
+    for (const fl of F.flats) if (Math.abs(x - fl[0]) < fl[2] && Math.abs(z - fl[1]) < fl[3]) top = Math.min(top, fl[4]);
+    const h = top - F.bottom;
+    m4.makeScale(1, h, 1).setPosition(x, F.bottom + h / 2, z); im.setMatrixAt(k, m4);
+    const g = F.grey * (0.82 + 0.36 * hash2(ix + 101, iz + 57)); col.setRGB(g, g * 1.01, g * 1.06); im.setColorAt(k, col); k++;
+  }
+  im.receiveShadow = true; im.castShadow = true; scene.add(im);
+}
+
+// ---------------------------------------------------------------- pedestal + tray (dimensional, recessed slots)
+const metal = new THREE.MeshPhysicalMaterial({ color: LOOK.tray_color, roughness: 0.36, metalness: 0.75, clearcoat: 0.35, clearcoatRoughness: 0.3 });
+const floorMat = new THREE.MeshPhysicalMaterial({ color: LOOK.slot_floor_color, roughness: 0.55, metalness: 0.4 });
+function box(w, h, d, mat, x, y, z, r = 0.02) { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3)), mat);
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; }
+{ const p = C.pedestal; box(p.size[0], p.size[1], p.size[2], metal, p.pos[0], p.pos[1] - p.size[1] / 2, p.pos[2], 0.04); }
+const TR = C.tray, tc = TR.center;
+const slotWorld = TR.slots.map(s => new THREE.Vector3(tc[0] + s[0], 0, tc[2] + s[1]));
+{
+  const [ow, od] = TR.outer, top = TR.top, fl = TR.floor, wall = TR.wall;
+  box(ow, fl, od, metal, tc[0], fl / 2, tc[2], 0.03);                              // base plate (slot floor level)
+  const xs = [...new Set(TR.slots.map(s => s[0]))].sort((a, b) => a - b), zs = [...new Set(TR.slots.map(s => s[1]))].sort((a, b) => a - b);
+  const inner = TR.slot_inner, hh = top - fl;
+  const xb = [-ow / 2]; for (let i = 0; i < xs.length - 1; i++) xb.push((xs[i] + xs[i + 1]) / 2); xb.push(ow / 2);
+  const zb = [-od / 2]; for (let i = 0; i < zs.length - 1; i++) zb.push((zs[i] + zs[i + 1]) / 2); zb.push(od / 2);
+  // walls between and around slots, sized so each slot opening is exactly slot_inner
+  for (let i = 0; i < xb.length; i++) {           // walls along z
+    const x0 = i === 0 ? -ow / 2 : (i === xb.length - 1 ? xs[i - 1] + inner / 2 : xs[i - 1] + inner / 2);
+    const x1 = i === 0 ? xs[0] - inner / 2 : (i === xb.length - 1 ? ow / 2 : xs[i] - inner / 2);
+    box(x1 - x0, hh, od, metal, tc[0] + (x0 + x1) / 2, fl + hh / 2, tc[2], 0.012);
+  }
+  for (let i = 0; i < xs.length; i++) for (let j = 0; j < zb.length; j++) {   // walls along x, within each slot column
+    const z0 = j === 0 ? -od / 2 : zs[j - 1] + inner / 2, z1 = j === zb.length - 1 ? od / 2 : zs[j] - inner / 2;
+    box(inner, hh, z1 - z0, metal, tc[0] + xs[i], fl + hh / 2, tc[2] + (z0 + z1) / 2, 0.012);
+  }
+  for (const s of slotWorld) { const m = new THREE.Mesh(new THREE.BoxGeometry(inner - 0.004, 0.004, inner - 0.004), floorMat); m.position.set(s.x, fl + 0.002, s.z); m.receiveShadow = true; scene.add(m); }
+}
+// slot outlines (thin emissive frames on the tray top)
+const outlines = slotWorld.map((s, si) => {
+  const g = new THREE.Group(), a = TR.slot_inner + 2 * TR.outline_gap, t = TR.outline_w, y = TR.top + 0.006;
+  const mat = new THREE.MeshBasicMaterial({ color: 0x000000, toneMapped: true, fog: false });
+  for (const [w, d, x, z] of [[a + t, t, 0, -a / 2], [a + t, t, 0, a / 2], [t, a + t, -a / 2, 0], [t, a + t, a / 2, 0]]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, d), mat); m.position.set(x, 0, z); g.add(m);
+  }
+  g.position.set(s.x, y, s.z); scene.add(g); return { g, mat };
+});
+
+// ---------------------------------------------------------------- lights (pools with falloff to black)
+scene.add(new THREE.HemisphereLight(0x9fb3d8, 0x050505, LOOK.hemi));
+const spots = LOOK.spots.map(sp => {
+  const l = new THREE.SpotLight(sp.color, sp.intensity, sp.distance, sp.angle, sp.penumbra, 2);
+  l.position.set(...sp.pos); l.target.position.set(...sp.target); scene.add(l, l.target);
+  l.castShadow = !!sp.shadow; l.shadow.mapSize.set(Q.shadow_map, Q.shadow_map); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.02;
+  l.shadow.camera.near = 1; l.shadow.camera.far = 20; return l; });
+
+// ---------------------------------------------------------------- tiles (the split cartridge) + seams
+const bodyMat = new THREE.MeshPhysicalMaterial({ color: LOOK.tile_body_color, roughness: 0.3, metalness: 0.55, clearcoat: 1.0, clearcoatRoughness: 0.12 });
+const panelMat = new THREE.MeshStandardMaterial({ color: LOOK.tile_color, roughness: 0.35, metalness: 0.0,
+  emissive: new THREE.Color(LOOK.tile_emissive), emissiveIntensity: LOOK.tile_emissive_intensity });
+const rimMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(LOOK.tile_emissive).multiplyScalar(LOOK.rim_intensity) });
+const TS = C.tile.size, PI_ = C.tile.panel_inset, tiles = C.tiles.map((td, k) => {
+  const m = new THREE.Group();
+  const body = new THREE.Mesh(new RoundedBoxGeometry(TS[0], TS[1], TS[2], 3, C.tile.radius), bodyMat); body.castShadow = true; body.receiveShadow = true; m.add(body);
+  const pw = TS[0] - 2 * PI_, pd = TS[2] - 2 * PI_;
+  const panel = new THREE.Mesh(new RoundedBoxGeometry(pw, 0.03, pd, 2, 0.012), panelMat); panel.position.y = TS[1] / 2 - 0.008; m.add(panel);
+  const rim = new THREE.Mesh(new RoundedBoxGeometry(TS[0] + 0.004, 0.018, TS[2] + 0.004, 2, 0.008), rimMat); rim.position.y = -TS[1] / 2 + 0.05; m.add(rim);
+  scene.add(m);
+  const pl = new THREE.PointLight(LOOK.tile_light_color, LOOK.tile_light_intensity, LOOK.tile_light_distance, 2); scene.add(pl);
+  return { td, m, pl };
+});
+// one continuous cover panel: the cartridge reads as a single slab until the seams have cut it
+const coverMat = panelMat.clone();
+const cover = new THREE.Mesh(new RoundedBoxGeometry(2 * TS[0] + C.slab.gap0 - 2 * PI_, 0.03, 2 * TS[2] + C.slab.gap0 - 2 * PI_, 2, 0.012), coverMat);
+cover.position.set(...C.slab.center); cover.position.y += TS[1] / 2 - 0.006; scene.add(cover);
+const seamMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(LOOK.seam_color).multiplyScalar(LOOK.seam_intensity), fog: false });
+const seams = C.seams.map(sd => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), seamMat); scene.add(m);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), seamMat); scene.add(head); return { sd, m, head }; });
+const seamLight = new THREE.PointLight(LOOK.seam_color, 0, 2.0, 2); scene.add(seamLight);
+
+// ---------------------------------------------------------------- choreography (choreo:spline-v1)
+const ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+const ease5 = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * u * (u * (u * 6 - 15) + 10);
+const clamp01 = u => Math.max(0, Math.min(1, u));
+function hermite(keys, f) {                 // keys: [{f, p:Vector3, v?:Vector3 (units/frame)}]; C1 in time
+  if (f <= keys[0].f) return keys[0].p.clone();
+  const n = keys.length; if (f >= keys[n - 1].f) return keys[n - 1].p.clone();
+  let i = 0; while (f > keys[i + 1].f) i++;
+  const a = keys[i], b = keys[i + 1], dt = b.f - a.f, u = (f - a.f) / dt;
+  const tan = j => { const k = keys[j]; if (k.v) return k.v.clone(); if (j === 0 || j === n - 1) return new THREE.Vector3();
+    return keys[j + 1].p.clone().sub(keys[j - 1].p).divideScalar(keys[j + 1].f - keys[j - 1].f); };
+  const m0 = tan(i).multiplyScalar(dt), m1 = tan(i + 1).multiplyScalar(dt);
+  const u2 = u * u, u3 = u2 * u;
+  return a.p.clone().multiplyScalar(2 * u3 - 3 * u2 + 1).add(m0.multiplyScalar(u3 - 2 * u2 + u))
+    .add(b.p.clone().multiplyScalar(-2 * u3 + 3 * u2)).add(m1.multiplyScalar(u3 - u2));
+}
+const V = a => new THREE.Vector3(...a);
+const camKeys = C.camera.keys.map(k => ({ f: k.f, p: V(k.pos) })), tgtKeys = C.camera.keys.map(k => ({ f: k.f, p: V(k.target) }));
+function camAt(f) {
+  const p = hermite(camKeys, f), t = hermite(tgtKeys, f);
+  const roll = C.camera.roll_deg * Math.sin(Math.PI * clamp01((f - C.camera.roll_span[0]) / (C.camera.roll_span[1] - C.camera.roll_span[0]))) * Math.PI / 180;
+  return { p, t, roll };
+}
+function applyCam(cam, f) {
+  const c = camAt(f); cam.position.copy(c.p); cam.up.set(0, 1, 0); cam.lookAt(c.t); cam.rotateZ(c.roll); cam.updateMatrixWorld(); return c;
+}
+const _cam = new THREE.PerspectiveCamera(C.camera.fov, W / H, 0.05, 80);
+function resolvePoint(k) {                  // world point, or a camera-relative point {cam: frame, off:[right, up, forward]}
+  if (k.p) return V(k.p);
+  if (k.slot !== undefined) { const s = slotWorld[k.slot]; return new THREE.Vector3(s.x, TR.floor + TS[1] / 2 + (k.above || 0), s.z); }
+  applyCam(_cam, k.cam); const r = new THREE.Vector3(), u = new THREE.Vector3(), fw = new THREE.Vector3();
+  _cam.matrixWorld.extractBasis(r, u, fw); fw.negate();
+  return _cam.position.clone().addScaledVector(r, k.off[0]).addScaledVector(u, k.off[1]).addScaledVector(fw, k.off[2]);
+}
+const slab = V(C.slab.center);
+function restOffset(td, f) {               // abutting -> separated (rigid gap opening)
+  const g = C.slab.gap0 + (C.slab.gap1 - C.slab.gap0) * ease(clamp01((f - C.slab.open[0]) / (C.slab.open[1] - C.slab.open[0])));
+  return new THREE.Vector3(td.corner[0] * (TS[0] / 2 + g / 2), 0, td.corner[1] * (TS[2] / 2 + g / 2));
+}
+for (const t of tiles) {
+  t.keys = t.td.keys.map(k => ({ f: k.f, p: resolvePoint(k), v: k.v ? V(k.v) : undefined }));
+  t.keys[0].p = slab.clone().add(restOffset(t.td, t.keys[0].f));
+}
+function tileState(t, f) {
+  const k0 = t.keys[0].f, k1 = t.keys[t.keys.length - 1].f;
+  const p = f <= k0 ? slab.clone().add(restOffset(t.td, f)) : hermite(t.keys, f);
+  const u = ease5(clamp01((f - k0) / (k1 - k0)));          // tumble: whole turns, aligned again at landing
+  const tb = t.td.tumble; const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(tb[0] * 2 * Math.PI * u, tb[1] * 2 * Math.PI * u, tb[2] * 2 * Math.PI * u));
+  return { p, q, flying: f > k0 && f < k1 };
+}
+function outlineLevel(si, f) {             // landing -> red, blink once, stay on; target pre-glow on approach
+  const L = C.tiles.find(td => td.slot === si);
+  if (!L) return { r: LOOK.outline_idle, red: false };
+  const land = L.keys[L.keys.length - 1].f, B = C.outline;
+  if (f < land - B.pre) return { r: LOOK.outline_idle, red: false };
+  if (f < land) return { r: B.pre_level * ease((f - (land - B.pre)) / B.pre), red: true };
+  const d = f - land;
+  if (d < B.rise) return { r: B.on_level * ease(d / B.rise) + B.flash * (1 - d / B.rise), red: true };
+  if (d >= B.blink_off[0] && d < B.blink_off[1]) return { r: 0.0, red: true };
+  return { r: B.on_level, red: true };
+}
+
+function setState(f) {
+  applyCam(camera, f);
+  let litN = 0;
+  for (const t of tiles) {
+    const s = tileState(t, f); t.m.position.copy(s.p); t.m.quaternion.copy(s.q); t.pl.position.copy(s.p);   // inside the body: lights neighbours, never its own faces (no hot spot)
+  }
+  // seams: a light line sweeps along each cut before the tiles separate; it fades as the gap opens
+  let headOn = 0; const hp = new THREE.Vector3();
+  for (const s of seams) {
+    const sd = s.sd, u = clamp01((f - sd.sweep[0]) / (sd.sweep[1] - sd.sweep[0])), fade = 1 - clamp01((f - C.slab.open[0]) / (C.slab.open[1] - C.slab.open[0]));
+    const len = sd.length * ease(u), vis = u > 0 && fade > 0;
+    s.m.visible = vis; s.head.visible = vis && u < 1;
+    if (vis) {
+      const along = sd.axis === 'z' ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+      const start = slab.clone().addScaledVector(along, -sd.length / 2);
+      const mid = start.clone().addScaledVector(along, len / 2), head = start.clone().addScaledVector(along, len);
+      s.m.position.copy(mid); s.m.scale.set(sd.axis === 'z' ? sd.width : Math.max(len, 1e-3), TS[1] + 0.05, sd.axis === 'z' ? Math.max(len, 1e-3) : sd.width);
+      s.m.scale.multiplyScalar(1); s.head.position.copy(head).setY(slab.y + TS[1] / 2 + 0.03); s.head.scale.setScalar(0.6 + 0.8 * fade);
+      seamMat.color.set(LOOK.seam_color).multiplyScalar(LOOK.seam_intensity * fade);
+      if (u < 1) { headOn += 1; hp.add(s.head.position); }
+    }
+  }
+  seamLight.intensity = headOn ? LOOK.seam_light : 0; if (headOn) seamLight.position.copy(hp.divideScalar(headOn)).setY(slab.y + 0.35);
+  outlines.forEach((o, si) => { const L = outlineLevel(si, f); o.mat.color.set(L.red ? LOOK.outline_red : LOOK.outline_idle_color).multiplyScalar(L.red ? L.r : LOOK.outline_idle); });
+  const pulse = 1 + LOOK.breath * Math.sin(f / FPS * 2 * Math.PI * 0.5);
+  const lit = LOOK.pre_split_emissive + (1 - LOOK.pre_split_emissive) * ease(clamp01((f - C.slab.open[0]) / (C.slab.open[1] - C.slab.open[0] + 8)));
+  panelMat.emissiveIntensity = LOOK.tile_emissive_intensity * pulse * lit; coverMat.emissiveIntensity = panelMat.emissiveIntensity;
+  cover.visible = f < C.slab.open[0] + 1;
+}
+
+// ---------------------------------------------------------------- sub-frame accumulation + post
+const rtOpt = { type: THREE.HalfFloatType, depthBuffer: true, samples: Q.msaa };
+const sampleRT = new THREE.WebGLRenderTarget(W, H, rtOpt), accumRT = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false });
+const accMat = new THREE.ShaderMaterial({ uniforms: { tex: { value: sampleRT.texture }, w: { value: 1 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
+  fragmentShader: 'uniform sampler2D tex; uniform float w; varying vec2 vUv; void main(){ gl_FragColor=vec4(texture2D(tex,vUv).rgb*w,1.); }',
+  blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, depthTest: false, depthWrite: false, transparent: true });
+const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), accMat); const qScene = new THREE.Scene(); qScene.add(quad);
+const qCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const composer = new EffectComposer(renderer); composer.setPixelRatio(1); composer.setSize(W, H);
+const texPass = new TexturePass(accumRT.texture); composer.addPass(texPass);
+const bokeh = new BokehPass(scene, camera, { focus: 3, aperture: LOOK.dof_aperture, maxblur: LOOK.dof_maxblur });
+if (Q.dof) composer.addPass(bokeh);
+const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), LOOK.bloom_strength, LOOK.bloom_radius, LOOK.bloom_threshold); composer.addPass(bloom);
+const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, vig: { value: LOOK.vignette }, grain: { value: Q.grain ? LOOK.grain : 0 }, seed: { value: 0 }, aspect: { value: W / H } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float vig, grain, seed, aspect; varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + seed) * 43758.5453); }
+    void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; vec2 d = (vUv-0.5)*vec2(aspect,1.); float r = dot(d,d);
+      c *= mix(1., smoothstep(1.25, 0.15, r), vig); c *= 1. + grain*(h(vUv*1024.)-0.5); gl_FragColor = vec4(c,1.); }` });
+composer.addPass(grade); composer.addPass(new OutputPass());
+
+function screenOf(p, cam) { const v = p.clone().project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H, v.z]; }
+function motionPx(f) {                      // max screen displacement across the shutter (pieces + camera probes)
+  const a = f - Q.shutter / 2, b = f + Q.shutter / 2, pts = [], ca = new THREE.PerspectiveCamera(C.camera.fov, W / H, 0.05, 80), cb = ca.clone();
+  applyCam(ca, a); applyCam(cb, b); let m = 0;
+  for (const t of tiles) { const sa = screenOf(tileState(t, a).p, ca), sb = screenOf(tileState(t, b).p, cb); if (sa[2] < 1 && sb[2] < 1) m = Math.max(m, Math.hypot(sa[0] - sb[0], sa[1] - sb[1])); }
+  for (const pr of [[0, 0, 0], [-3, 0, 1], [3, 0, -2], [0, 0, 3]]) { const p = V(pr), sa = screenOf(p, ca), sb = screenOf(p, cb); m = Math.max(m, Math.hypot(sa[0] - sb[0], sa[1] - sb[1])); }
+  return m;
+}
+const R2 = k => [((0.5 + k * 0.7548776662) % 1) - 0.5, ((0.5 + k * 0.5698402909) % 1) - 0.5];
+function focusDist(f) {
+  const hero = new THREE.Vector3(...C.camera.focus_from).lerp(new THREE.Vector3(...C.camera.focus_to), ease(clamp01((f - C.camera.focus_span[0]) / (C.camera.focus_span[1] - C.camera.focus_span[0]))));
+  return camAt(f).p.distanceTo(hero);
+}
+window.renderFrame = (i) => {
+  const t0 = performance.now();
+  const mpx = motionPx(i);
+  const N = Math.max(Q.min_samples, Math.min(Q.max_samples, Math.ceil(mpx / Q.px_per_sample)));
+  renderer.setRenderTarget(accumRT); renderer.setClearColor(0x000000, 1); renderer.clear();
+  for (let s = 0; s < N; s++) {
+    const f = N === 1 ? i : i - Q.shutter / 2 + Q.shutter * (s + 0.5) / N;
+    setState(f);
+    if (Q.jitter) { const j = R2(s + 1); camera.setViewOffset(W, H, j[0], j[1], W, H); }
+    renderer.setRenderTarget(sampleRT); renderer.setClearColor(LOOK.background, 1); renderer.clear(); renderer.render(scene, camera);
+    camera.clearViewOffset();
+    accMat.uniforms.w.value = 1 / N; renderer.setRenderTarget(accumRT); renderer.autoClear = false; renderer.render(qScene, qCam); renderer.autoClear = true;  // additive: never clear between sub-samples
+  }
+  setState(i);                              // centre-of-shutter state for the depth (DOF) pass
+  bokeh.uniforms['focus'].value = focusDist(i); grade.uniforms.seed.value = (i * 0.618) % 1 * 100;
+  renderer.setRenderTarget(null); composer.render();
+  renderer.getContext().finish();
+  return { ms: performance.now() - t0, url: renderer.domElement.toDataURL('image/png'), samples: N, motion_px: mpx };
+};
+// scene-side measurements for the quality criteria (no rendering)
+window.telemetry = (i) => {
+  setState(i); camera.updateMatrixWorld();
+  const out = { i, cam: camera.position.toArray(), samples: Math.max(Q.min_samples, Math.min(Q.max_samples, Math.ceil(motionPx(i) / Q.px_per_sample))), motion_px: motionPx(i), tiles: [] };
+  const boxes = [];
+  for (const t of tiles) {
+    const b = new THREE.Box3().setFromObject(t.m); boxes.push(b);
+    const corners = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) corners.push(screenOf(new THREE.Vector3(x, y, z), camera));
+    const xs = corners.map(c => c[0]), ys = corners.map(c => c[1]), sc = screenOf(t.m.position, camera);
+    const inFront = corners.every(c => c[2] < 1);
+    const area = inFront ? (Math.min(W, Math.max(...xs)) - Math.max(0, Math.min(...xs))) * (Math.min(H, Math.max(...ys)) - Math.max(0, Math.min(...ys))) : 0;
+    out.tiles.push({ id: t.td.id, pos: t.m.position.toArray(), screen: sc.slice(0, 2), in_front: inFront,
+      in_frame: inFront && Math.max(...xs) > 0 && Math.min(...xs) < W && Math.max(...ys) > 0 && Math.min(...ys) < H,
+      screen_area_frac: Math.max(0, area) / (W * H), bbox_px: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+      slot_err_frac: t.td.slot !== undefined ? Math.hypot(sc[0] - screenOf(new THREE.Vector3(slotWorld[t.td.slot].x, TR.floor + TS[1] / 2, slotWorld[t.td.slot].z), camera)[0],
+        sc[1] - screenOf(new THREE.Vector3(slotWorld[t.td.slot].x, TR.floor + TS[1] / 2, slotWorld[t.td.slot].z), camera)[1]) / W : null });
+  }
+  let pen = 0;
+  for (let a = 0; a < boxes.length; a++) for (let b = a + 1; b < boxes.length; b++) if (boxes[a].intersectsBox(boxes[b])) {
+    const I = boxes[a].clone().intersect(boxes[b]), s = I.getSize(new THREE.Vector3()); pen = Math.max(pen, Math.min(s.x, s.y, s.z)); }
+  // tile vs tray: below the tray top, a tile must be inside its slot opening
+  let trayPen = 0;
+  tiles.forEach((t, k) => { const b = boxes[k]; if (b.min.y < TR.top - 1e-4 && b.max.x > tc[0] - TR.outer[0] / 2 && b.min.x < tc[0] + TR.outer[0] / 2 && b.max.z > tc[2] - TR.outer[1] / 2 && b.min.z < tc[2] + TR.outer[1] / 2) {
+    const s = slotWorld[t.td.slot], hi = TR.slot_inner / 2;
+    const o = Math.max(0, b.max.x - (s.x + hi), (s.x - hi) - b.min.x, b.max.z - (s.z + hi), (s.z - hi) - b.min.z, TR.floor - b.min.y);
+    trayPen = Math.max(trayPen, o); } });
+  out.tile_tile_penetration = pen; out.tile_tray_penetration = trayPen;
+  return out;
+};
+setState(0); renderer.compile(scene, camera);
+window.info = { ready: true, W, H, quality: HP.quality || 'final' };
+</script></body></html>

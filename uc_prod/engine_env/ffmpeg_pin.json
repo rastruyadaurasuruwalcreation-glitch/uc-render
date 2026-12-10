@@ -1,0 +1,4 @@
+{"source": "BtbN/FFmpeg-Builds (GitHub release, GPL static)", "release_tag": "autobuild-2026-12-09-12-43",
+ "version": "8.1.4", "describe": "n8.1.4-6-gb017be31ff",
+ "assets": {"linux64": {"name": "ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1.tar.xz", "sha256": "616b22f7017f384edf585d54c52a9476015dc52cefa427a68a15106d67b6a63e"},
+            "linuxarm64": {"name": "ffmpeg-n8.1.4-6-gb017be31ff-linuxarm64-gpl-8.1.tar.xz", "sha256": "3e815fde021c2a4a6aaa294b7baa41f6173e264e717bc4dc1efe056d435ce4d6"}}}

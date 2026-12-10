@@ -1,0 +1,54 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "uc.universal_mechanism/1",
+ "title": "Universal technical mechanism (scope 1), written only by an accepted promotion",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "mechanism_id",
+  "description",
+  "mechanism",
+  "evidence",
+  "promoted_at",
+  "promotion_sha"
+ ],
+ "properties": {
+  "schema": {
+   "const": "uc.universal_mechanism/1"
+  },
+  "mechanism_id": {
+   "type": "string"
+  },
+  "description": {
+   "type": "string"
+  },
+  "mechanism": {
+   "type": "object"
+  },
+  "capability_ids": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "evidence": {
+   "type": "array",
+   "minItems": 1
+  },
+  "promoted_at": {
+   "type": "string"
+  },
+  "promotion_sha": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "approval_id": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "description": "uc.approval/1 record that authorized the promotion"
+  }
+ }
+}

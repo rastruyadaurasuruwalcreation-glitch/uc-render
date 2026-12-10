@@ -1,0 +1,30 @@
+{
+ "approval_id": "ap_17874a372e5d97f60908",
+ "created": "2026-12-10T15:37:06Z",
+ "manifest_hash": "c5a92bb63f0dbc43cc3cedab8732a636e084eff11af56fee7140ea55f8cad05d",
+ "master_task_id": "m_8f214d15fe294ceb32899167",
+ "niche_id": "example-private",
+ "plan_id": "xp_1411b433bed15bfd1b1a3437",
+ "project_id": "sorting-station-v1",
+ "purpose": "production",
+ "reference_profile": "ref-segment-a@v3",
+ "render_task_ids": [
+  "r_cbfe399fb1670ccc60169fbe",
+  "r_ea9bd8e8edee8abf83b25551",
+  "r_1be96b390c26d396dae42173",
+  "r_87a7625da58cc630bb991b99",
+  "r_9ccb7c5393b2cf6fa2e6d031",
+  "r_656fff55e0325e4002d5ec6c",
+  "r_f19162a885e7a6cec76c3bfd",
+  "r_31a9e0623894b52f5f05a19e",
+  "r_327f946f7ce5e23bbea8f19d",
+  "r_e981d85192707e924e862609",
+  "r_93376745ed0f2018b683628f",
+  "r_2fdf59d45687446356347ed7"
+ ],
+ "schema": "uc.execution_plan/1",
+ "tier": "final",
+ "validation_hash": "ac20f0db59cab2517ea75c285651ae19ef42ffba80173ffb7799c0bedcb201f9",
+ "validation_ok": true,
+ "visual_task_id": "v_38afbf095f99c66545cd3860"
+}

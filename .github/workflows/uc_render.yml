@@ -1,0 +1,110 @@
+# Universal Creator OS - PRODUCTION render workflow (v0.4.1). Installed as .github/workflows/uc_render.yml with the code
+# under uc_prod/ (nothing else in the repository is touched), only after the user's written authorization.
+# One matrix job per batch of render task ids (max 4 parallel standard runners). Each job: pinned ffmpeg (sha256-verified,
+# cached), npm + Playwright caches, then the FAIL-CLOSED task-id gate (remote plan ids must contain every dispatched id and
+# equal the authorized execution plan's ids) BEFORE anything renders; then one initialized worker renders the batch.
+# The repo carries only original scene code/assets, the manifest and the execution plan; no reference material.
+# Security: inputs never interpolated into run: scripts (env only, regex-validated, passed as argv).
+name: uc-render
+run-name: uc-render ${{ inputs.run_tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      matrix: {description: 'JSON {"include":[{"batch":0,"task_ids":"r_..,r_.."}]}', required: true}
+      run_tag: {description: "unique hex tag", required: true}
+      project: {description: "manifest path under uc_prod/", required: true}
+      plan: {description: "authorized execution plan path under uc_prod/", required: true}
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+    working-directory: uc_prod
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(inputs.matrix) }}
+    env:
+      UC_TASK_IDS: ${{ matrix.task_ids }}
+      UC_BATCH: ${{ matrix.batch }}
+      UC_RUN_TAG: ${{ inputs.run_tag }}
+      UC_PROJECT: ${{ inputs.project }}
+      UC_PLAN: ${{ inputs.plan }}
+      UC_CONFIG: uc.config.github.json
+    steps:
+      - name: t_start
+        working-directory: .
+        run: echo "{\"job_start\": $(date +%s.%N)" > "$RUNNER_TEMP/timings.part"
+      - name: Validate inputs (regex; fail closed)
+        working-directory: .
+        run: |
+          set -euo pipefail
+          [[ "$UC_TASK_IDS" =~ ^r_[0-9a-f]{24}(,r_[0-9a-f]{24}){0,15}$ ]] || { echo "bad task ids"; exit 1; }
+          [[ "$UC_RUN_TAG" =~ ^[0-9a-f]{8,32}$ ]] || { echo "bad run tag"; exit 1; }
+          [[ "$UC_BATCH" =~ ^[0-3]$ ]] || { echo "bad batch"; exit 1; }
+          [[ "$UC_PROJECT" =~ ^examples/[a-z0-9_-]+/project\.json$ ]] || { echo "bad project path"; exit 1; }
+          [[ "$UC_PLAN" =~ ^examples/[a-z0-9_-]+/execution_plan\.json$ ]] || { echo "bad plan path"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: uc_prod/engine_env/package-lock.json}
+      - name: Cache pinned ffmpeg
+        uses: actions/cache@v4
+        with: {path: ~/uc-ffmpeg, key: "ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_prod/engine_env/ffmpeg_pin.json') }}"}
+      - name: Install ffmpeg
+        run: |
+          set -euo pipefail
+          echo ", \"ffmpeg_start\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
+          bash tools/gh_setup_ffmpeg.sh engine_env/ffmpeg_pin.json "$HOME/uc-ffmpeg" 2> "$RUNNER_TEMP/ffsrc.txt"
+          cat "$RUNNER_TEMP/ffsrc.txt"
+          echo ", \"ffmpeg_end\": $(date +%s.%N), \"ffmpeg_source\": \"$(sed -n 's/^ffmpeg_source=//p' "$RUNNER_TEMP/ffsrc.txt")\"" >> "$RUNNER_TEMP/timings.part"
+      - name: npm ci
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          echo ", \"npm_ci_start\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
+          npm ci --prefix engine_env --ignore-scripts > out/npm_ci.log 2>&1 || { cat out/npm_ci.log; exit 1; }
+          echo ", \"npm_ci_end\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with: {path: uc_prod/engine_env/ms-playwright, key: "pw-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_prod/engine_env/package-lock.json') }}-hs-ffmpeg"}
+      - name: Install headless Chromium
+        run: |
+          set -euo pipefail
+          echo ", \"browser_start\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
+          cd engine_env && PLAYWRIGHT_BROWSERS_PATH=ms-playwright npx playwright-core install chromium-headless-shell ffmpeg
+          echo ", \"browser_end\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
+      - name: Runner specs
+        if: always()
+        run: |
+          mkdir -p out
+          { echo "## nproc"; nproc; echo "## lscpu"; lscpu | grep -E "Model name|Architecture|^CPU\(s\)"; echo "## free -m"; free -m
+            echo "## ffmpeg"; ffmpeg -version | head -1; echo "## browsers"; ls engine_env/ms-playwright 2>/dev/null; } > out/environment.txt 2>&1 || true
+          cat out/environment.txt
+      - name: Task-id gate (production; fails closed before rendering)
+        run: |
+          set -euo pipefail
+          python3 tools/gh_gate.py --config "$UC_CONFIG" --project "$UC_PROJECT" --tier final --dispatched "$UC_TASK_IDS" --mode production --plan "$UC_PLAN" --out out/task_ids.json > "$RUNNER_TEMP/ids.txt"
+          cat out/task_ids.json
+      - name: Render
+        run: |
+          set -euo pipefail
+          IDS=$(tail -1 "$RUNNER_TEMP/ids.txt")
+          [[ "$IDS" == "$UC_TASK_IDS" ]] || { echo "gate returned other ids"; exit 1; }
+          echo ", \"render_start\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
+          python3 -m uc --config "$UC_CONFIG" run-tasks "$UC_PROJECT" --tier final --task-ids "$IDS" --plan "$UC_PLAN" --workers 1 --export out/chunks/ | tee out/run_tasks.json
+          echo ", \"render_end\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
+          for c in out/chunks/*/chunk.mkv; do sha256sum "$c"; done | tee out/chunks.sha256
+      - name: Finish timings
+        if: always()
+        run: |
+          mkdir -p out
+          echo ", \"upload_start\": $(date +%s.%N)}" >> "$RUNNER_TEMP/timings.part"
+          tr -d '\n' < "$RUNNER_TEMP/timings.part" > out/timings.json
+          cat out/timings.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "uc-render-${{ inputs.run_tag }}-b${{ matrix.batch }}", path: uc_prod/out/, retention-days: 3, if-no-files-found: error}

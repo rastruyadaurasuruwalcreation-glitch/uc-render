@@ -1,0 +1,15 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "uc.niche/1",
+ "title": "Niche (scope 2): creative knowledge of one niche; holds independent reference profiles",
+ "type": "object", "additionalProperties": false,
+ "required": ["schema", "niche_id", "title", "created"],
+ "properties": {
+  "schema": {"const": "uc.niche/1"},
+  "niche_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+  "title": {"type": "string"}, "created": {"type": "string"}, "synthetic": {"type": "boolean"},
+  "description": {"type": "string"},
+  "creative_knowledge": {"type": "object", "description": "niche-level creative notes; never promoted to universal"},
+  "validated_recipes": {"type": "array", "items": {"type": "string"}, "description": "recipe ids with capability evidence"}
+ }
+}

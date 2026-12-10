@@ -1,0 +1,365 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "uc.manifest/1.1",
+ "title": "Universal Creator project manifest v1.1 (Phase A.1; file name keeps major version 1)",
+ "type": "object",
+ "required": [
+  "schema",
+  "project_id",
+  "niche_id",
+  "reference_profile",
+  "output",
+  "engines",
+  "tiers",
+  "shots"
+ ],
+ "properties": {
+  "schema": {
+   "const": "uc.manifest/1.1"
+  },
+  "project_id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_-]+$"
+  },
+  "output": {
+   "type": "object",
+   "required": [
+    "width",
+    "height",
+    "fps"
+   ],
+   "properties": {
+    "width": {
+     "type": "integer",
+     "minimum": 2
+    },
+    "height": {
+     "type": "integer",
+     "minimum": 2
+    },
+    "fps": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    }
+   },
+   "description": "the authorized spec; final tier must equal it"
+  },
+  "timing": {
+   "type": "object",
+   "properties": {
+    "driver": {
+     "enum": [
+      "fixed",
+      "narration",
+      "music",
+      "event",
+      "visual"
+     ],
+     "description": "Phase A implements fixed only; others reserved."
+    }
+   }
+  },
+  "visual_spec": {
+   "type": "object",
+   "description": "Shared visual specification: colour management, camera conventions, asset identity, lighting, materials, typography, output format."
+  },
+  "requirements": {
+   "type": "array",
+   "description": "Reference-derived or user requirements, each {id, text, evidence: M|O|I|U, mandatory: bool}."
+  },
+  "engines": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "adapter"
+    ],
+    "properties": {
+     "adapter": {
+      "type": "string"
+     },
+     "provides": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "claims; each must be in a capability registry with an evidence record for this adapter+version+recipe"
+     },
+     "scene": {
+      "type": "string"
+     },
+     "native_resolution": {
+      "type": "array"
+     },
+     "restrict_to": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "narrow the demonstrated set"
+     },
+     "recipe": {
+      "type": "string",
+      "description": "scene/recipe id that evidence records are keyed by"
+     }
+    }
+   }
+  },
+  "tiers": {
+   "type": "object",
+   "required": [
+    "final"
+   ],
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "frame_step": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "scale": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+     }
+    }
+   },
+   "properties": {
+    "final": {
+     "type": "object",
+     "properties": {
+      "frame_step": {
+       "const": 1
+      },
+      "scale": {
+       "const": 1
+      }
+     },
+     "description": "must equal the authorized output"
+    }
+   }
+  },
+  "chunking": {
+   "type": "object",
+   "properties": {
+    "mode": {
+     "enum": [
+      "fixed",
+      "auto"
+     ]
+    },
+    "frames": {
+     "type": "integer"
+    },
+    "target_chunk_seconds": {
+     "type": "number"
+    },
+    "min_frames": {
+     "type": "integer"
+    },
+    "max_frames": {
+     "type": "integer"
+    }
+   }
+  },
+  "shots": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "engine",
+     "frames"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "engine": {
+      "type": "string",
+      "description": "engine profile name or 'auto'"
+     },
+     "frames": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "[first, last] inclusive; shots are contiguous"
+     },
+     "requires": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "seed": {
+      "type": "integer"
+     },
+     "assets": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "data": {
+      "type": "object"
+     }
+    }
+   }
+  },
+  "assets": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "path",
+     "sha256",
+     "license",
+     "source"
+    ]
+   }
+  },
+  "finishing": {
+   "type": "object",
+   "properties": {
+    "temporal_filters": {
+     "type": "array"
+    },
+    "filters": {
+     "type": "array"
+    }
+   }
+  },
+  "captions": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "audio": {
+   "anyOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "object",
+     "required": [
+      "path",
+      "policy"
+     ],
+     "properties": {
+      "path": {
+       "type": "string"
+      },
+      "policy": {
+       "enum": [
+        "require_exact",
+        "pad_silence",
+        "trim_audio",
+        "pad_or_trim",
+        "strict",
+        "pad_short_reject_long"
+       ]
+      },
+      "tolerance_s": {
+       "type": "number",
+       "minimum": 0
+      },
+      "required": {
+       "type": "boolean"
+      }
+     }
+    }
+   ],
+   "description": "video frame count is never changed by audio; aliases strict=require_exact, pad_short_reject_long=pad_silence"
+  },
+  "delivery": {
+   "type": "object",
+   "properties": {
+    "crf": {
+     "type": "integer"
+    },
+    "preset": {
+     "type": "string"
+    }
+   }
+  },
+  "niche_id": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9_-]*$",
+   "description": "the one niche this project belongs to (scope 2)"
+  },
+  "reference_profile": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9_-]*@v?[1-9][0-9]*$",
+   "description": "<profile_id>@v<N> inside niche_id (scope 3)"
+  },
+  "reference_profiles": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "additional profiles; only with user_combination"
+  },
+  "user_combination": {
+   "type": "object",
+   "description": "uc.user_combination/1 record (schemas/user_combination.v1.schema.json)"
+  },
+  "mode": {
+   "enum": [
+    "fixture",
+    "production"
+   ],
+   "description": "fixture (default): infrastructure test scenes, reference requirements not enforced. production: every mandatory requirement of the bound profile(s) must be bound to shots or the project and be satisfiable (uc/production.py)"
+  },
+  "requirement_bindings": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "requirement",
+     "scope"
+    ],
+    "properties": {
+     "requirement": {
+      "type": "string",
+      "description": "requirement id; '<profile ref>#<id>' when several profiles are bound"
+     },
+     "scope": {
+      "enum": [
+       "shots",
+       "project"
+      ]
+     },
+     "shots": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "recipe": {
+      "type": "string",
+      "description": "optional: the engine recipe the bound shots must use"
+     },
+     "waived_by_approval": {
+      "type": "string",
+      "pattern": "^ap_[0-9a-f]{16,}$"
+     },
+     "note": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "purpose": {
+   "enum": [
+    "infrastructure",
+    "research_reconstruction",
+    "production"
+   ],
+   "description": "Phase B2: infrastructure (fixture mode, default there) | research_reconstruction (learning by rebuilding a reference; never creative acceptance) | production (original work; default in production mode; the only purpose that can receive creative_acceptance)"
+  }
+ }
+}

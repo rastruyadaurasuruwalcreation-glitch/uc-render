@@ -1,0 +1,15 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "uc.project_creative/1",
+ "title": "Project creative decisions (scope 4): <project dir>/creative/decisions.json",
+ "type": "object", "additionalProperties": false,
+ "required": ["schema", "project_id", "niche_id", "reference_profile", "decisions"],
+ "properties": {
+  "schema": {"const": "uc.project_creative/1"}, "project_id": {"type": "string"},
+  "niche_id": {"type": "string"}, "reference_profile": {"type": "string"},
+  "decisions": {"type": "array", "items": {"type": "object", "required": ["id", "decision", "decided_by"],
+   "properties": {"id": {"type": "string"}, "decision": {"type": "string"}, "decided_by": {"enum": ["user", "agent_proposed"]},
+                  "based_on": {"type": "array", "items": {"type": "string"}, "description": "observation/requirement ids of the declared profile only"},
+                  "assets": {"type": "array", "items": {"type": "string"}}}}}
+ }
+}
