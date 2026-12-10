@@ -1,5 +1,6 @@
 # Universal Creator: bounded software-performance regression test.
-# Add as .github/workflows/uc_performance_probe.yml; dispatch manually.
+# v2: restore the pinned standalone FFmpeg/FFprobe before the engine checks.
+# Replace .github/workflows/uc_performance_probe.yml; dispatch manually.
 # The approved Sorting Station source is checked out read-only at its original commit.
 name: UC - Sorting Station performance probe
 on:
@@ -24,14 +25,41 @@ jobs:
         with:
           path: uc_prod/engine_env/ms-playwright
           key: pw-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_prod/engine_env/package-lock.json') }}-hs-ffmpeg
+      - name: Cache pinned standalone FFmpeg
+        uses: actions/cache@v4
+        with:
+          path: ~/uc-ffmpeg
+          key: ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_prod/engine_env/ffmpeg_pin.json') }}
+      - name: Install pinned standalone FFmpeg and FFprobe
+        working-directory: uc_prod
+        run: |
+          set -euo pipefail
+          mkdir -p perf_probe
+          # Reuse the exact installer and cache of the successful production run.
+          # GITHUB_PATH becomes effective in the NEXT workflow step.
+          bash tools/gh_setup_ffmpeg.sh engine_env/ffmpeg_pin.json "$HOME/uc-ffmpeg" 2>&1 | tee perf_probe/ffmpeg_setup.log
       - name: Prepare existing engine
         working-directory: uc_prod/engine_env
         run: |
           set -euo pipefail
-          npm ci --ignore-scripts
-          PLAYWRIGHT_BROWSERS_PATH=ms-playwright npx playwright-core install chromium-headless-shell ffmpeg
-          command -v ffmpeg
-          command -v ffprobe
+          {
+            command -v ffmpeg || { echo 'Standalone FFmpeg missing after pinned setup'; exit 1; }
+            command -v ffprobe || { echo 'Standalone FFprobe missing after pinned setup'; exit 1; }
+            ffmpeg -version | sed -n '1p'
+            ffprobe -version | sed -n '1p'
+            python3 - <<'CHECK'
+          import json, re, subprocess
+          from pathlib import Path
+          expected = json.loads(Path('ffmpeg_pin.json').read_text())['version']
+          for binary in ('ffmpeg', 'ffprobe'):
+              banner = subprocess.check_output([binary, '-version'], text=True).splitlines()[0]
+              m = re.search(r'version n?(\d+\.\d+(?:\.\d+)?)', banner)
+              if not m or m.group(1) != expected:
+                  raise SystemExit(f'{binary}: expected {expected}, got {banner}')
+          CHECK
+            npm ci --ignore-scripts
+            PLAYWRIGHT_BROWSERS_PATH=ms-playwright npx playwright-core install chromium-headless-shell ffmpeg
+          } 2>&1 | tee ../perf_probe/engine_setup.log
       - name: Compare original and experimental rendering
         working-directory: uc_prod
         run: |
@@ -45,7 +73,7 @@ jobs:
           original = src / 'scene.html'
           renderer = root / 'uc/adapters/threejs_render.mjs'
           out = root / 'perf_probe'
-          out.mkdir(exist_ok=False)
+          out.mkdir(exist_ok=True)
           # Known original timing samples: quiet, worst observed, and landing.
           frames = [10, 75, 145]
           modes = [('baseline', 1920, 1080, {'quality':'final'}),
@@ -96,7 +124,14 @@ jobs:
                   task={'task_id':'probe_'+name,'data_dir':str(data_dir),'out_dir':str(target),'frames':frames,'params':params}
                   started=time.monotonic()
                   # Bound each variant independently. No retry or full animation render.
-                  result=subprocess.run(['node',str(adapter),str(scene),str(nm),str(w),str(h)],input=json.dumps(task)+'\n',capture_output=True,text=True,env=env,timeout=540)
+                  try:
+                      result=subprocess.run(['node',str(adapter),str(scene),str(nm),str(w),str(h)],input=json.dumps(task)+'\n',capture_output=True,text=True,env=env,timeout=540)
+                  except subprocess.TimeoutExpired as exc:
+                      for label, data in [('stdout', exc.stdout), ('stderr', exc.stderr)]:
+                          (target/f'renderer.{label}.log').write_bytes(data if isinstance(data,bytes) else (data or '').encode())
+                      report['error']={'mode':name,'reason':'variant timeout','timeout_s':540}
+                      save()
+                      raise
                   (target/'renderer.stdout.log').write_text(result.stdout)
                   (target/'renderer.stderr.log').write_text(result.stderr)
                   if result.returncode: raise RuntimeError('Renderer exited '+str(result.returncode))
