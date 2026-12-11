@@ -1,0 +1,138 @@
+# Bounded software benchmark: four Power Peg frames per worker configuration. No production modifications.
+name: UC - Renderer throughput and readback probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c4c30c9557e622632ec2bdbb900ffc5044a19986
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: uc_preview/engine_env/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: uc_preview/engine_env/ms-playwright
+          key: pw-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_preview/engine_env/package-lock.json') }}-hs-ffmpeg
+      - name: Cache pinned standalone FFmpeg
+        uses: actions/cache@v4
+        with:
+          path: ~/uc-ffmpeg
+          key: ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_preview/engine_env/ffmpeg_pin.json') }}
+      - name: Install pinned standalone FFmpeg and FFprobe
+        working-directory: uc_preview
+        run: |
+          set -euo pipefail
+          mkdir -p perf_probe
+          # Reuse the exact installer and cache of the successful production run.
+          # GITHUB_PATH becomes effective in the NEXT workflow step.
+          bash tools/gh_setup_ffmpeg.sh engine_env/ffmpeg_pin.json "$HOME/uc-ffmpeg" 2>&1 | tee perf_probe/ffmpeg_setup.log
+      - name: Prepare existing engine
+        working-directory: uc_preview/engine_env
+        run: |
+          set -euo pipefail
+          {
+            command -v ffmpeg || { echo 'Standalone FFmpeg missing after pinned setup'; exit 1; }
+            command -v ffprobe || { echo 'Standalone FFprobe missing after pinned setup'; exit 1; }
+            ffmpeg -version | sed -n '1p'
+            ffprobe -version | sed -n '1p'
+            python3 - <<'CHECK'
+          import json, re, subprocess
+          from pathlib import Path
+          expected = json.loads(Path('ffmpeg_pin.json').read_text())['version']
+          for binary in ('ffmpeg', 'ffprobe'):
+              banner = subprocess.check_output([binary, '-version'], text=True).splitlines()[0]
+              m = re.search(r'version n?(\d+\.\d+(?:\.\d+)?)', banner)
+              if not m or m.group(1) != expected:
+                  raise SystemExit(f'{binary}: expected {expected}, got {banner}')
+          CHECK
+            npm ci --ignore-scripts
+            PLAYWRIGHT_BROWSERS_PATH=ms-playwright npx playwright-core install chromium-headless-shell ffmpeg
+          } 2>&1 | tee ../perf_probe/engine_setup.log
+      - name: Profile identical frames on one runner
+        working-directory: uc_preview
+        run: |
+          set -euo pipefail
+          python3 - <<'PYBENCH'
+          import concurrent.futures as cf, hashlib, json, os, pathlib, resource, shutil, signal, subprocess, tempfile, time
+          P=pathlib.Path
+          root=P.cwd(); out=root/'perf_probe'; out.mkdir(exist_ok=True)
+          src=root/'eighth-v2'; renderer=root/'uc/adapters/threejs_render.mjs'; nm=(root/'engine_env/node_modules').resolve()
+          env=dict(os.environ,PLAYWRIGHT_BROWSERS_PATH=str(root/'engine_env/ms-playwright'))
+          frames=[59,123,200,201]; ncpu=len(os.sched_getaffinity(0))
+          def replace(s,a,b):
+              if s.count(a)!=1: raise RuntimeError('Unexpected anchor: '+a)
+              return s.replace(a,b,1)
+          def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          def cpu():
+              x=resource.getrusage(resource.RUSAGE_CHILDREN); return (x.ru_utime,x.ru_stime)
+          def hostcpu():
+              a=list(map(int,P('/proc/stat').read_text().splitlines()[0].split()[1:9]));return (sum(a),a[3]+a[4],a[7])
+          def cgroup():
+              try: return int(dict(x.split() for x in P('/sys/fs/cgroup/cpu.stat').read_text().splitlines())['usage_usec'])/1e6
+              except (OSError,KeyError,ValueError): return None
+          def decoded(p):
+              return subprocess.check_output(['ffmpeg','-v','error','-i',str(p),'-map','0:v:0','-pix_fmt','rgb24','-f','hash','-hash','sha256','-'],text=True,timeout=30).strip()
+          report={'schema':'uc.throughput_probe/1','commit':'c4c30c9557e622632ec2bdbb900ffc5044a19986','scene':'powerpeg','frames':frames,'cpu_model':subprocess.check_output(['lscpu'],text=True),'affinity_cpus':ncpu,'source_sha256':sha(src/'common.js'),'adapter_sha256':sha(renderer),'modes':{},'notes':['CPU child accounting may omit orphaned processes; host CPU includes other processes; cgroup counter is scope dependent.','Four frames are a screening test, not a long-form performance claim.']}
+          def save(): (out/'throughput.json').write_text(json.dumps(report,indent=2)+'\n')
+          save()
+          with tempfile.TemporaryDirectory(prefix='uc-throughput-') as d:
+              tmp=P(d); scene=tmp/'scene';shutil.copytree(src,scene)
+              common=scene/'common.js'; s=common.read_text()
+              # The approved code already calls gl.finish before exporting PNG.
+              s=replace(s,'renderer.setRenderTarget(null); composer.render(); renderer.getContext().finish();','''renderer.setRenderTarget(null); composer.render(); const beforeFinish = performance.now(); renderer.getContext().finish(); const afterFinish = performance.now();''')
+              s=replace(s,"return { ms: performance.now() - s0, url: renderer.domElement.toDataURL('image/png'), samples: N, motion_px: mpx };",'''const url = renderer.domElement.toDataURL('image/png'); const afterExport = performance.now();
+            return { ms: afterFinish-s0, submit_ms: beforeFinish-s0, finish_ms: afterFinish-beforeFinish, export_ms: afterExport-afterFinish, url, samples:N, motion_px:mpx };''')
+              common.write_text(s)
+              adapter=tmp/'renderer.mjs';s=renderer.read_text()
+              s=replace(s,'const [scene, nm, W, H] = process.argv.slice(2);','const [scene, nmArg, W, H] = process.argv.slice(2); const nm = path.resolve(nmArg);')
+              s=replace(s,'const r = await page.evaluate(i => window.renderFrame(i), i);','const r = await page.evaluate(i => window.renderFrame(i), i); const afterEval = Date.now();')
+              s=replace(s,'out.frames.push({ i, wall_ms: Date.now() - w0 });','out.frames.push({i,wall_ms:Date.now()-w0,eval_ms:afterEval-w0,write_ms:Date.now()-afterEval,scene_ms:r.ms,submit_ms:r.submit_ms,finish_ms:r.finish_ms,export_ms:r.export_ms,samples:r.samples,motion_px:r.motion_px});')
+              adapter.write_text(s);subprocess.run(['node','--check',str(adapter)],check=True)
+              check=tmp/'common_check.mjs';check.write_text(common.read_text());subprocess.run(['node','--check',str(check)],check=True)
+              def worker(k,ids,target):
+                  target.mkdir(); task={'task_id':f'w{k}','data_dir':str(scene),'out_dir':str(target),'frames':ids,'params':{'quality':'final'}}
+                  args=['node',str(adapter),str(scene/'powerpeg.html'),str(nm),'1920','1080']
+                  with subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,env=env,start_new_session=True) as p:
+                      try: stdout,stderr=p.communicate(json.dumps(task)+'\n',timeout=360)
+                      except subprocess.TimeoutExpired:
+                          os.killpg(p.pid,signal.SIGKILL);stdout,stderr=p.communicate();(target/'stdout.log').write_text(stdout);(target/'stderr.log').write_text(stderr);raise
+                  (target/'stdout.log').write_text(stdout);(target/'stderr.log').write_text(stderr)
+                  records=[json.loads(l) for l in stdout.splitlines() if l.strip()]
+                  if p.returncode or len(records)!=2 or not records[0].get('ready') or not records[1].get('ok'): raise RuntimeError(f'worker {k} failed: {stderr[-500:]} {records!r}'[:2000])
+                  rows=records[1]['frames']; assert [r['i'] for r in rows]==ids
+                  for j,r in enumerate(rows):
+                      img=target/f'f_{j:06d}.png';new=target/f'frame_{r["i"]:03d}.png';img.rename(new)
+                      r.update(image=str(new.relative_to(out)),sha256=sha(new))
+                      assert all(isinstance(r.get(a),(int,float)) for a in ['submit_ms','finish_ms','export_ms','eval_ms','write_ms','samples'])
+                  return {'launch_ms':records[0].get('launch_ms'),'setup_ms':records[1].get('setup_ms'),'frames':rows}
+              for n in (1,2,4):
+                  target=out/f'workers_{n}';target.mkdir();a=cpu();h=hostcpu();c=cgroup();start=time.monotonic()
+                  with cf.ThreadPoolExecutor(max_workers=n) as pool:
+                      tasks=[pool.submit(worker,k,frames[k*len(frames)//n:(k+1)*len(frames)//n],target/f'w{k}') for k in range(n)]
+                      workers=[f.result() for f in tasks]
+                  elapsed=time.monotonic()-start;b=cpu();hh=hostcpu();cc=cgroup();user=b[0]-a[0];system=b[1]-a[1];delta=hh[0]-h[0]
+                  rows=sorted([r for w in workers for r in w['frames']],key=lambda r:r['i']);assert [r['i'] for r in rows]==frames
+                  # Decode/verify outside timed render window.
+                  for r in rows:
+                      img=out/r['image']; dims=subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','csv=p=0:s=x',str(img)],text=True,timeout=30).strip();assert dims=='1920x1080',dims
+                      r['decoded_rgb_sha256']=decoded(img)
+                  report['modes'][str(n)]={'elapsed_s':elapsed,'frames_per_s':len(frames)/elapsed,'child_user_s':user,'child_sys_s':system,'child_equivalent_cores':(user+system)/elapsed,'child_affinity_pct':100*(user+system)/elapsed/ncpu,'host_busy_pct':100*(1-(hh[1]-h[1])/delta) if delta else None,'host_steal_pct':100*(hh[2]-h[2])/delta if delta else None,'cgroup_cpu_s':cc-c if c is not None and cc is not None else None,'workers':workers,'frames':rows};save()
+              base=report['modes']['1'];report['comparisons']={k:{'throughput_speedup':base['elapsed_s']/v['elapsed_s'],'decoded_frames_identical':all(a['decoded_rgb_sha256']==b['decoded_rgb_sha256'] for a,b in zip(base['frames'],v['frames']))} for k,v in report['modes'].items()};save()
+          print(json.dumps(report,indent=2))
+          PYBENCH
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: uc-renderer-throughput-probe
+          path: uc_preview/perf_probe/
+          retention-days: 3
+          if-no-files-found: warn
