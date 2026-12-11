@@ -1,0 +1,152 @@
+# Bounded software benchmark: same four Power Peg frames plus two deploy (hall) frames; original source unchanged.
+# Hark edit: hall scenes carry several shadowed spots and are the costly shots (s5a/s6a); Power Peg has one shadowed key.
+name: UC - Shadow reuse and readback probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c4c30c9557e622632ec2bdbb900ffc5044a19986
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: uc_preview/engine_env/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: uc_preview/engine_env/ms-playwright
+          key: pw-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_preview/engine_env/package-lock.json') }}-hs-ffmpeg
+      - name: Cache pinned standalone FFmpeg
+        uses: actions/cache@v4
+        with:
+          path: ~/uc-ffmpeg
+          key: ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_preview/engine_env/ffmpeg_pin.json') }}
+      - name: Install pinned standalone FFmpeg and FFprobe
+        working-directory: uc_preview
+        run: |
+          set -euo pipefail
+          mkdir -p shadow_probe
+          # Reuse the exact installer and cache of the successful production run.
+          # GITHUB_PATH becomes effective in the NEXT workflow step.
+          bash tools/gh_setup_ffmpeg.sh engine_env/ffmpeg_pin.json "$HOME/uc-ffmpeg" 2>&1 | tee shadow_probe/ffmpeg_setup.log
+      - name: Prepare existing engine
+        working-directory: uc_preview/engine_env
+        run: |
+          set -euo pipefail
+          {
+            command -v ffmpeg || { echo 'Standalone FFmpeg missing after pinned setup'; exit 1; }
+            command -v ffprobe || { echo 'Standalone FFprobe missing after pinned setup'; exit 1; }
+            ffmpeg -version | sed -n '1p'
+            ffprobe -version | sed -n '1p'
+            python3 - <<'CHECK'
+          import json, re, subprocess
+          from pathlib import Path
+          expected = json.loads(Path('ffmpeg_pin.json').read_text())['version']
+          for binary in ('ffmpeg', 'ffprobe'):
+              banner = subprocess.check_output([binary, '-version'], text=True).splitlines()[0]
+              m = re.search(r'version n?(\d+\.\d+(?:\.\d+)?)', banner)
+              if not m or m.group(1) != expected:
+                  raise SystemExit(f'{binary}: expected {expected}, got {banner}')
+          CHECK
+            npm ci --ignore-scripts
+            PLAYWRIGHT_BROWSERS_PATH=ms-playwright npx playwright-core install chromium-headless-shell ffmpeg
+          } 2>&1 | tee ../shadow_probe/engine_setup.log
+      - name: Compare synchronization and shadow policies
+        working-directory: uc_preview
+        run: |
+          set -euo pipefail
+          python3 - <<'PYBENCH'
+          import hashlib, json, os, pathlib, shutil, signal, subprocess, tempfile, time, re
+          P=pathlib.Path
+          root=P.cwd(); out=root/'shadow_probe'; out.mkdir(exist_ok=True)
+          src=root/'eighth-v2'; renderer=root/'uc/adapters/threejs_render.mjs'; nm=(root/'engine_env/node_modules').resolve()
+          env=dict(os.environ,PLAYWRIGHT_BROWSERS_PATH=str(root/'engine_env/ms-playwright'))
+          SETS=[('powerpeg',[59,123,200,201]),('deploy',[135,160])]; modes=['original','sync','single_on','single_off','cache_center']
+          def rep(s,a,b):
+              if s.count(a)!=1: raise RuntimeError('Unexpected source anchor: '+a)
+              return s.replace(a,b,1)
+          def blob(p): return subprocess.check_output(['git','hash-object',str(p)],text=True).strip()
+          assert blob(src/'common.js')=='1e76ec6d2ac53640933d444df5be06936a92ee18'
+          assert blob(renderer)=='04eb0365f7e7b35c65ec653bba5c910ef611f634'
+          def cg():
+              try: return int(dict(x.split() for x in P('/sys/fs/cgroup/cpu.stat').read_text().splitlines())['usage_usec'])/1e6
+              except (OSError,KeyError,ValueError): return None
+          def decoded(p):
+              return subprocess.check_output(['ffmpeg','-v','error','-i',str(p),'-map','0:v:0','-pix_fmt','rgb24','-f','hash','-hash','sha256','-'],text=True,timeout=30).strip()
+          def compare(a,b,metric):
+              x=subprocess.run(['ffmpeg','-hide_banner','-i',str(a),'-i',str(b),'-lavfi',metric,'-f','null','-'],capture_output=True,text=True,check=True,timeout=30)
+              pattern=r'All:([0-9.]+)' if metric=='ssim' else r'average:([0-9.]+|inf)'
+              vals=re.findall(pattern,x.stderr); assert vals, x.stderr[-1000:]; return vals[-1]
+          report={'schema':'uc.shadow_probe/1','source_commit':'c4c30c9557e622632ec2bdbb900ffc5044a19986','sets':SETS,'cpu':subprocess.check_output(['lscpu'],text=True),'affinity_cpus':len(os.sched_getaffinity(0)),'modes':{},'comparisons':{},'notes':['single_on/off are diagnostics, not quality candidates.','cache_center adds one center-state beauty render to refresh shadow maps; counted in total.','readPixels includes queued work and readback; post-read export may still do work.','No separate exact shadow/main-pass timing; on/off difference is a net cost estimate.','Four selected frames are not motion approval.']}
+          def save(): (out/'report.json').write_text(json.dumps(report,indent=2)+'\n')
+          save()
+          with tempfile.TemporaryDirectory(prefix='uc-shadow-') as d:
+              tmp=P(d); scene=tmp/'scene';shutil.copytree(src,scene)
+              common=scene/'common.js'; original=common.read_text(); adapter=tmp/'renderer.mjs'; a=renderer.read_text()
+              a=rep(a,'const [scene, nm, W, H] = process.argv.slice(2);','const [scene, nmArg, W, H] = process.argv.slice(2); const nm = path.resolve(nmArg);')
+              a=rep(a,'out.frames.push({ i, wall_ms: Date.now() - w0 });','out.frames.push({ i, wall_ms: Date.now() - w0, scene_ms:r.ms, submit_ms:r.submit_ms, finish_ms:r.finish_ms, read_ms:r.read_ms, export_ms:r.export_ms, samples:r.samples, motion_px:r.motion_px, shadow_enabled:r.shadow_enabled, shadow_auto:r.shadow_auto });')
+              adapter.write_text(a);subprocess.run(['node','--check',str(adapter)],check=True)
+              for sc,frames in SETS:
+               for mode in modes:
+                   s=original
+                   if mode.startswith('single_'):
+                       s=rep(s,'const N = Math.max(Q.min_samples, Math.min(Q.max_samples, Math.ceil(mpx / Q.px_per_sample)));','const N = 1;')
+                   if mode=='single_off':
+                       s=rep(s,'renderer.shadowMap.enabled = true;','renderer.shadowMap.enabled = false;')
+                   if mode=='cache_center':
+                       s=rep(s,'renderer.shadowMap.enabled = true;','renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false;')
+                       s=rep(s,'renderer.setRenderTarget(accumRT); renderer.setClearColor(0x000000, 1); renderer.clear();','''// Refresh shadows once at shutter center; count the extra beauty pass in total time.
+               setState(tOf(i)); applyCam(camera,tOf(i)); camera.clearViewOffset();
+               renderer.shadowMap.needsUpdate = true;
+               renderer.setRenderTarget(sampleRT); renderer.setClearColor(scene.background,1); renderer.clear(); renderer.render(scene,camera);
+               renderer.setRenderTarget(accumRT); renderer.setClearColor(0x000000, 1); renderer.clear();''')
+                   s=rep(s,'renderer.setRenderTarget(null); composer.render(); renderer.getContext().finish();','''renderer.setRenderTarget(null); composer.render();
+               const gl = renderer.getContext(); const beforeFinish=performance.now(); gl.finish(); const afterFinish=performance.now();
+               const beforeRead=performance.now();'''+('' if mode=='original' else '''
+               if (gl.getContextAttributes() === null) throw Error('Context lost');
+               const pixel=new Uint8Array(4); gl.readPixels(Math.floor(W/2),Math.floor(H/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+               if (gl.getError() !== gl.NO_ERROR) throw Error('readPixels failed');''')+'''
+               const afterRead=performance.now();''')
+                   s=rep(s,"return { ms: performance.now() - s0, url: renderer.domElement.toDataURL('image/png'), samples: N, motion_px: mpx };",'''const url=renderer.domElement.toDataURL('image/png'); const afterExport=performance.now();
+               return {ms:afterExport-s0,submit_ms:beforeFinish-s0,finish_ms:afterFinish-beforeFinish,read_ms:afterRead-beforeRead,export_ms:afterExport-afterRead,url,samples:N,motion_px:mpx,shadow_enabled:renderer.shadowMap.enabled,shadow_auto:renderer.shadowMap.autoUpdate};''')
+                   common.write_text(s); check=tmp/'check.mjs';check.write_text(s);subprocess.run(['node','--check',str(check)],check=True)
+                   target=out/sc/mode;target.mkdir(parents=True); task={'task_id':sc+'-'+mode,'data_dir':str(scene),'out_dir':str(target),'frames':frames,'params':{'quality':'final'}}
+                   c=cg(); start=time.monotonic()
+                   args=['node',str(adapter),str(scene/(sc+'.html')),str(nm),'1920','1080']
+                   with subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,env=env,start_new_session=True) as proc:
+                       try: stdout,stderr=proc.communicate(json.dumps(task)+'\n',timeout=480)
+                       except subprocess.TimeoutExpired:
+                           os.killpg(proc.pid,signal.SIGKILL);stdout,stderr=proc.communicate();(target/'stdout.log').write_text(stdout);(target/'stderr.log').write_text(stderr);raise
+                   elapsed=time.monotonic()-start; cc=cg()
+                   (target/'stdout.log').write_text(stdout);(target/'stderr.log').write_text(stderr)
+                   rec=[json.loads(l) for l in stdout.splitlines() if l.strip()]; assert proc.returncode==0 and len(rec)==2 and rec[0]['ready'] and rec[1]['ok'],(rec,stderr[-500:])
+                   rows=rec[1]['frames']; assert [r['i'] for r in rows]==frames
+                   for k,r in enumerate(rows):
+                       img=target/f'f_{k:06d}.png'; new=target/f'frame_{r["i"]:03d}.png'; img.rename(new)
+                       dims=subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','csv=p=0:s=x',str(new)],text=True,timeout=30).strip();assert dims=='1920x1080',dims
+                       assert r['shadow_enabled']==(mode!='single_off') and r['shadow_auto']==(mode!='cache_center')
+                       assert (r['samples']==1) if mode.startswith('single_') else (r['samples']==report['modes'].get(sc+'/original',{'frames':rows})['frames'][k]['samples']),r
+                       r.update(image=str(new.relative_to(out)),decoded_sha=decoded(new));assert all(isinstance(r.get(x),(int,float)) for x in ('wall_ms','submit_ms','finish_ms','read_ms','export_ms'))
+                   report['modes'][sc+'/'+mode]={'elapsed_s':elapsed,'frame_sum_s':sum(r['wall_ms'] for r in rows)/1000,'cgroup_cpu_s':cc-c if c is not None and cc is not None else None,'launch_ms':rec[0].get('launch_ms'),'setup_ms':rec[1].get('setup_ms'),'frames':rows};save()
+              for sc,_ in SETS:
+               for a,b in [('original','sync'),('single_on','single_off'),('sync','cache_center')]:
+                   x,y=report['modes'][sc+'/'+a],report['modes'][sc+'/'+b]; items=[]
+                   for r,t in zip(x['frames'],y['frames']):
+                       assert r['i']==t['i']; items.append({'frame':r['i'],'identical':r['decoded_sha']==t['decoded_sha'],'ssim':compare(out/r['image'],out/t['image'],'ssim'),'psnr':compare(out/r['image'],out/t['image'],'psnr')})
+                   report['comparisons'][sc+'/'+a+'_vs_'+b]={'frame_time_speedup':x['frame_sum_s']/y['frame_sum_s'],'batch_speedup':x['elapsed_s']/y['elapsed_s'],'frames':items};save()
+              print(json.dumps(report,indent=2))
+          PYBENCH
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: uc-shadow-readback-probe
+          path: uc_preview/shadow_probe/
+          retention-days: 3
+          if-no-files-found: warn
