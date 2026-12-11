@@ -51,7 +51,7 @@ jobs:
           N=$(python3 -c "import json;print(json.load(open('$UC_PROJECT/timeline.json'))['frames'])")
           FPS=$(python3 -c "import json;print(json.load(open('$UC_PROJECT/timeline.json'))['fps'])")
           echo ", \"render_start\": $(date +%s.%N)" >> "$RUNNER_TEMP/t.part"
-          PLAYWRIGHT_BROWSERS_PATH=engine_env/ms-playwright node uc/adapters/threejs_render.mjs "$UC_PROJECT/$LAYER.html" engine_env/node_modules "$W" "$H" < out/task.json > out/results.jsonl
+          PLAYWRIGHT_BROWSERS_PATH=engine_env/ms-playwright node uc/adapters/threejs_render.mjs "$UC_PROJECT/$LAYER.html" "$PWD/engine_env/node_modules" "$W" "$H" < out/task.json > out/results.jsonl
           echo ", \"render_end\": $(date +%s.%N)" >> "$RUNNER_TEMP/t.part"
           python3 -c "import json;r=[json.loads(l) for l in open('out/results.jsonl')][-1];assert r['ok'],r['errors'];assert len(r['frames'])==$N"
           PF=bgra; [ "$LAYER" = hall ] && PF=bgr0
