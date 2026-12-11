@@ -79,9 +79,7 @@ jobs:
           V1=dict(vel=1,aa='fxaa',n=1); V2=dict(vel=1,aa='smaa',n=1); V3=dict(vel=1,n=3,centre=1)
           # (job, scene, params, frames; frames[0] is the warm-up, keep pngs)
           D=[45,45,90,135,160]; PP=[59,59,123,200,201]
-          JOBS=[('deploy/base','deploy',{},[45,45,90],True),
-                ('deploy/raw1','deploy',dict(n=1),D,True),('deploy/vel_fxaa','deploy',V1,D,True),('deploy/vel_smaa','deploy',V2,D,True),('deploy/vel_j3','deploy',V3,D,True),
-                ('powerpeg/raw1','powerpeg',dict(n=1),PP,True),('powerpeg/vel_fxaa','powerpeg',V1,PP,True),('powerpeg/vel_smaa','powerpeg',V2,PP,True),('powerpeg/vel_j3','powerpeg',V3,PP,True),
+          JOBS=[('deploy/vel_fxaa','deploy',V1,D,True),('powerpeg/vel_fxaa','powerpeg',V1,PP,True),('powerpeg/vel_j3','powerpeg',V3,PP,True),
                 # consecutive intervals split in two processes; the shared frame tests the chunk boundary
                 ('seq/deploy_a','deploy',V1,[56]+list(range(56,63)),False),('seq/deploy_b','deploy',V1,[62]+list(range(62,68)),False),
                 ('seq/powerpeg_a','powerpeg',V1,[118]+list(range(118,125)),False),('seq/powerpeg_b','powerpeg',V1,[124]+list(range(124,130)),False)]

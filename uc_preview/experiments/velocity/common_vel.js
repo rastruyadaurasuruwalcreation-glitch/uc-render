@@ -109,6 +109,7 @@ export function makeRenderFrame(ctx, look, { t0, fps, setState, camAt, focusAt, 
         for (int i = 0; i < 48; i++) { float fi = float(i); if (fi >= min(48., ceil(L))) break;
           acc += texture2D(tDiffuse, vUv + v * ((fi + 0.5) / ceil(min(48., L)) - 0.5)).rgb; n += 1.; }
         gl_FragColor = vec4(acc / n, 1.); }` });
+  blur.uniforms.tVel.value = velRT.texture;   // ShaderPass clones uniforms and drops render-target textures
   if (VEL) composer.addPass(blur);
   function snap(tt, cam) { setState(tt); applyCam(cam, tt); scene.updateMatrixWorld(true); const m = new Map();
     scene.traverse(o => { if (o.isMesh) m.set(o, { w: o.matrixWorld.clone(), n: o.isInstancedMesh ? o.count : 0, a: o.isInstancedMesh ? o.instanceMatrix.array.slice(0, o.count * 16) : null }); });
@@ -129,9 +130,13 @@ export function makeRenderFrame(ctx, look, { t0, fps, setState, camAt, focusAt, 
       if (o.isInstancedMesh) { const g = o.geometry, cnt = o.instanceMatrix.count;
         if (!g.attributes.iA) { g.setAttribute('iA', new THREE.InstancedBufferAttribute(new Float32Array(cnt * 16), 16)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(new Float32Array(cnt * 16), 16)); }
         const ok = A.n === o.count && B.n === o.count, cur = o.instanceMatrix.array.subarray(0, o.count * 16);
-        if (!ok) mismatched++;   // birth/death changed the instance list: fall back to camera-only motion for this mesh
-        g.attributes.iA.array.set(ok ? A.a : cur); g.attributes.iB.array.set(ok ? B.a : cur); g.attributes.iA.needsUpdate = g.attributes.iB.needsUpdate = true;
-        if (!ok) { vm.uniforms.mA.value.copy(o.matrixWorld); vm.uniforms.mB.value.copy(o.matrixWorld); } }
+        if (ok) { g.attributes.iA.array.set(A.a); g.attributes.iB.array.set(B.a); }
+        else { mismatched++;   // birth/death re-indexed the list: match each current instance to its nearest one at shutter open/close
+          const near = (S, k) => { let best = -1, bd = 1e30; for (let j = 0; j < S.n; j++) { const dx = S.a[j * 16 + 12] - cur[k * 16 + 12], dy = S.a[j * 16 + 13] - cur[k * 16 + 13], dz = S.a[j * 16 + 14] - cur[k * 16 + 14], d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; best = j; } } return best; };
+          for (let k = 0; k < o.count; k++) { const ja = near(A, k), jb = near(B, k);
+            g.attributes.iA.array.set(ja < 0 ? cur.subarray(k * 16, k * 16 + 16) : A.a.subarray(ja * 16, ja * 16 + 16), k * 16);
+            g.attributes.iB.array.set(jb < 0 ? cur.subarray(k * 16, k * 16 + 16) : B.a.subarray(jb * 16, jb * 16 + 16), k * 16); } }
+        g.attributes.iA.needsUpdate = g.attributes.iB.needsUpdate = true; }
       restore.push([o, o.material, o.visible]); o.material = vm;
     });
     const bg = scene.background, fog = scene.fog; scene.background = null; scene.fog = null;
