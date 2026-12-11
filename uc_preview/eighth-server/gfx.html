@@ -1,0 +1,157 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:transparent;overflow:hidden}
+@font-face{font-family:NS;src:url(fonts/NimbusSans-Regular.otf)} @font-face{font-family:NSB;src:url(fonts/NimbusSans-Bold.otf)}
+@font-face{font-family:NNB;src:url(fonts/NimbusSansNarrow-Bold.otf)} @font-face{font-family:NM;src:url(fonts/NimbusMonoPS-Regular.otf)}
+@font-face{font-family:NMB;src:url(fonts/NimbusMonoPS-Bold.otf)}
+</style></head><body><canvas id="c"></canvas><script type="module">
+// The Eighth Server - 2D motion-graphics layer (original). Transparent RGBA over the 3D layer; S3, S6 and END are opaque.
+// Stateless: frame i depends only on timeline.json. All layout in a 480x270 design space scaled to the canvas size.
+// Contract: window.info.ready, window.renderFrame(i) -> {ms, url}.
+const T = await (await fetch('/timeline.json')).json();
+const FPS = T.fps, C = T.cues, SH = Object.fromEntries(T.shots.map(s => [s.id, s]));
+const W = window.innerWidth, H = window.innerHeight, S = W / 480;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+for (const f of ['NS', 'NSB', 'NNB', 'NM', 'NMB']) await document.fonts.load(`20px ${f}`);
+const cl = x => Math.min(1, Math.max(0, x)), sm = x => { x = cl(x); return x * x * (3 - 2 * x); }, ramp = (t, a, b) => sm((t - a) / (b - a));
+const eo = x => 1 - Math.pow(1 - cl(x), 3);
+const COL = { white: '#f3f6ff', grey: '#8a94a6', dim: '#3a4252', green: '#3dffa2', amber: '#ffb347', red: '#ff3b2f', bg: '#070a10' };
+function txt(s, x, y, { font = 'NSB', size = 12, col = COL.white, a = 1, align = 'left', track = 0, base = 'alphabetic' } = {}) {
+  if (a <= 0) return; if (size < 12) { size = Math.max(size * 1.3, 9); if (font === 'NM') font = 'NS'; }
+  if (font === 'NMB' && /[A-Za-z]/.test(s)) font = 'NSB';   // mono bold reserved for numerals  // proxy legibility: small labels never under 9 design px
+  g.save(); g.globalAlpha = a; g.fillStyle = col; g.font = `${size * S}px ${font}`; g.textAlign = align; g.textBaseline = base;
+  if (track) g.letterSpacing = `${track * S}px`; g.fillText(s, x * S, y * S); g.restore();
+}
+function rect(x, y, w, h, col, a = 1, stroke = 0) { if (a <= 0) return; g.save(); g.globalAlpha = a; if (stroke) { g.strokeStyle = col; g.lineWidth = stroke * S; g.strokeRect(x * S, y * S, w * S, h * S); } else { g.fillStyle = col; g.fillRect(x * S, y * S, w * S, h * S); } g.restore(); }
+function line(x0, y0, x1, y1, col, w = 1, a = 1) { if (a <= 0) return; g.save(); g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = w * S; g.beginPath(); g.moveTo(x0 * S, y0 * S); g.lineTo(x1 * S, y1 * S); g.stroke(); g.restore(); }
+function glowDot(x, y, r, col, a = 1) { g.save(); g.globalAlpha = a; const gr = g.createRadialGradient(x * S, y * S, 0, x * S, y * S, r * 3 * S); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.25, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x * S, y * S, r * 3 * S, 0, 7); g.fill(); g.restore(); }
+function bgPanel(a) { if (a <= 0) return; rect(0, 0, 480, 270, COL.bg, a); g.save(); g.globalAlpha = a * 0.06; g.strokeStyle = '#9fb8ff'; g.lineWidth = 1;
+  for (let x = 0; x <= 480; x += 24) { g.beginPath(); g.moveTo(x * S, 0); g.lineTo(x * S, H); g.stroke(); } for (let y = 0; y <= 270; y += 24) { g.beginPath(); g.moveTo(0, y * S); g.lineTo(W, y * S); g.stroke(); } g.restore();
+  g.save(); const v = g.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, W * 0.65); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${0.6 * a})`); g.fillStyle = v; g.fillRect(0, 0, W, H); g.restore(); }
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const inShot = (t, id) => t >= SH[id].t0 && t < SH[id].t1;
+
+// ------------------------------------------------------------------ shots
+function s1(t) {   // kicker: date + market open
+  const a = ramp(t, 0.35, 0.9) * (1 - ramp(t, SH.S1.t1 - 0.45, SH.S1.t1 - 0.1));
+  const w = 70 * eo((t - 0.35) / 0.7); line(24, 30, 24 + w, 30, COL.white, 0.8, a);
+  txt('1 AUGUST 2012', 24, 44, { font: 'NMB', size: 10, a, track: 1.5 }); txt('9:30 AM ET  ·  MARKET OPEN', 24, 56, { font: 'NM', size: 7.5, col: COL.grey, a: a * ramp(t, 0.8, 1.3), track: 1 });
+}
+function s2(t) {   // 7 of 8 counter
+  const a = ramp(t, SH.S2.t0 + 0.2, SH.S2.t0 + 0.6) * (1 - ramp(t, C.eighth2 + 0.25, SH.S2.t1 - 0.12));
+  const sweep0 = C.updated, sweep1 = C.servers2 + 0.35; let n = 0;
+  for (let k = 0; k < 7; k++) if (t >= sweep0 + (sweep1 - sweep0) * k / 7 + 0.1) n++;
+  txt('SERVERS UPDATED', 24, 214, { font: 'NM', size: 7.5, col: COL.grey, a, track: 1.2 });
+  txt(`${n}`, 24, 246, { font: 'NMB', size: 28, a, col: n ? COL.green : COL.white }); txt('/ 8', 48, 246, { font: 'NMB', size: 16, a, col: COL.grey });
+  for (let k = 0; k < 8; k++) { const x = 92 + k * 13, on = k < n;
+    if (k < 7) rect(x, 234, 9, 12, on ? COL.green : COL.dim, a * (on ? 1 : 0.8), on ? 0 : 0.8);
+    else { const b = ramp(t, C.nobody, C.nobody + 0.2); rect(x, 234, 9, 12, COL.amber, a * (0.4 + 0.6 * b * (0.5 + 0.5 * Math.sin(t * 10))), 1); } }
+  const b = ramp(t, C.nobody + 0.1, C.nobody + 0.45);
+  line(196.5, 232, 196.5, 222, COL.amber, 0.8, a * b); txt('SERVER 8  ·  OLD CODE', 202, 225, { font: 'NM', size: 7, col: COL.amber, a: a * b, track: 1 });
+}
+function s3(t) {   // match-cut: the LED becomes the flag toggle; one flag, two meanings
+  bgPanel(1);
+  const cx = 240, cy = 118, grow = eo((t - SH.S3.t0) / 0.55);
+  const pw = 18 + 52 * grow, ph = 18 + 8 * grow, on = ramp(t, SH.S3.t1 - 0.5, SH.S3.t1 - 0.25);
+  g.save(); g.globalAlpha = 1; g.strokeStyle = COL.amber; g.lineWidth = 1.2 * S; g.beginPath(); g.roundRect((cx - pw / 2) * S, (cy - ph / 2) * S, pw * S, ph * S, ph / 2 * S); g.stroke(); g.restore();
+  const kx = cx - (pw / 2 - ph / 2) * grow * (1 - 2 * on);
+  glowDot(kx, cy, 5 + 1.5 * on, COL.amber, 0.9 + 0.1 * on);
+  txt('FLAG', cx, cy - 22, { font: 'NMB', size: 8, align: 'center', a: ramp(t, C.reused - 0.1, C.reused + 0.3), track: 2 });
+  // left branch: the new meaning (RLP) on servers 1-7
+  const L = ramp(t, C.reused, C.flag3 + 0.3);
+  line(cx - pw / 2, cy, cx - 60 - 40 * L, cy, COL.green, 1, L); 
+  rect(54, cy - 24, 112, 48, COL.green, L, 1); txt('NEW MEANING', 110, cy - 8, { font: 'NM', size: 7, col: COL.grey, align: 'center', a: L, track: 1 });
+  txt('RLP CODE', 110, cy + 6, { font: 'NMB', size: 11, col: COL.green, align: 'center', a: L }); txt('SERVERS 1-7', 110, cy + 17, { font: 'NM', size: 6.5, col: COL.grey, align: 'center', a: L, track: 1 });
+  // right branch: the old meaning (Power Peg), left behind on server 8
+  const R = ramp(t, C.activated, C.powerpeg + 0.25), dead = ramp(t, C.abandoned, C.abandoned + 0.5), hot = on;
+  const rc = hot > 0 ? COL.red : COL.amber;
+  line(cx + pw / 2, cy, cx + 60 + 40 * R, cy, rc, 1, R * (1 - 0.6 * dead + 0.6 * hot));
+  rect(314, cy - 24, 112, 48, rc, R * (1 - 0.5 * dead + 0.5 * hot), 1); txt('OLD MEANING', 370, cy - 8, { font: 'NM', size: 7, col: COL.grey, align: 'center', a: R, track: 1 });
+  txt('POWER PEG', 370, cy + 6, { font: 'NMB', size: 11, col: rc, align: 'center', a: R * (1 - 0.45 * dead + 0.45 * hot) }); txt('SERVER 8', 370, cy + 17, { font: 'NM', size: 6.5, col: COL.grey, align: 'center', a: R, track: 1 });
+  const st = ramp(t, C.y2003 - 0.05, C.y2003 + 0.2);
+  g.save(); g.translate(370 * S, (cy + 40) * S); g.rotate(-0.06); g.scale(1 + 0.4 * (1 - st), 1 + 0.4 * (1 - st));
+  g.globalAlpha = st; g.strokeStyle = COL.grey; g.lineWidth = 0.8 * S; g.strokeRect(-46 * S, -9 * S, 92 * S, 14 * S); g.fillStyle = COL.grey; g.font = `${7 * S}px NMB`; g.textAlign = 'center'; g.letterSpacing = `${1.2 * S}px`; g.fillText('UNUSED SINCE 2003', 0, 1.5 * S); g.restore();
+}
+function s4(t) {   // internal tracker: the parent order is filled, the code cannot see it
+  const a = ramp(t, SH.S4.t0 + 0.3, SH.S4.t0 + 0.8);
+  rect(18, 18, 196, 76, '#000000', a * 0.6); rect(18, 18, 2, 76, COL.amber, a);
+  txt('SERVER 8  ·  POWER PEG', 28, 32, { font: 'NMB', size: 7.5, col: COL.amber, a, track: 1 });
+  txt('SENDING ORDERS', 28, 47, { font: 'NM', size: 7, col: COL.grey, a: a * ramp(t, C.sending - 0.1, C.sending + 0.2), track: 1 });
+  const rate = ramp(t, C.sending, C.filled); for (let k = 0; k < 14; k++) { const h = 3 + 9 * cl(rate * 1.15 - k / 18) * (0.7 + 0.3 * Math.sin(t * 19 + k * 1.7));
+    rect(136 + k * 5, 49 - h, 3.5, h, k > 9 ? COL.red : COL.amber, a * ramp(t, C.sending, C.sending + 0.3)); }
+  const f = ramp(t, C.filled - 0.1, C.filled + 0.15);
+  txt('CUSTOMER ORDER', 28, 64, { font: 'NM', size: 7, col: COL.grey, a: a * f, track: 1 }); txt('FILLED ✓', 136, 64, { font: 'NMB', size: 7.5, col: COL.green, a: a * f });
+  const b = ramp(t, C.filled + 0.1, C.filled + 0.3) * (0.55 + 0.45 * (Math.sin(t * 14) > 0 ? 1 : 0));
+  txt('CODE SEES', 28, 81, { font: 'NM', size: 7, col: COL.grey, a: a * f, track: 1 }); txt('NOT FILLED', 136, 81, { font: 'NMB', size: 7.5, col: COL.red, a: a * b });
+}
+function s5(t) {   // 212 -> ~4,000,000
+  const a = ramp(t, C.twelve - 0.25, C.twelve + 0.05);
+  const roll = eo((t - C.generated) / (C.executions + 0.15 - C.generated)), n = t < C.generated ? 212 : 212 + (4000000 - 212) * Math.pow(roll, 2.2);
+  const lbl = t < C.generated + 0.35 ? 'CUSTOMER ORDERS' : 'EXECUTIONS';
+  g.save(); const rg = g.createRadialGradient(240 * S, 72 * S, 0, 240 * S, 72 * S, 150 * S); rg.addColorStop(0, `rgba(0,0,0,${0.8 * a})`); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, 170 * S); g.restore();
+  g.save(); g.shadowColor = 'rgba(0,0,0,0.8)'; g.shadowBlur = 10 * S;
+  txt((n > 212 ? '≈ ' : '') + fmt(n), 240, 70, { font: 'NMB', size: n > 212 ? 34 : 40, align: 'center', a });
+  g.restore();
+  txt(lbl, 240, 86, { font: 'NM', size: 8, col: n > 212 ? COL.amber : COL.grey, align: 'center', a, track: 2.5 });
+}
+function tile(x, y, k, state, a) {   // state: {col, label}
+  rect(x, y, 40, 58, '#0d1119', a); rect(x, y, 40, 58, state.col, a * 0.9, 1);
+  for (let s = 0; s < 3; s++) rect(x + 7, y + 9 + s * 8, 26, 2, state.col, a * (state.label ? 0.9 : 0.35));
+  txt(`${k + 1}`, x + 20, y + 72, { font: 'NMB', size: 8, col: COL.grey, align: 'center', a });
+  if (state.label) state.label.split(' ').forEach((w, j, A) => txt(w, x + 20, y + 54 - (A.length - 1 - j) * 9, { font: 'NNB', size: 7, col: state.col, align: 'center', a }));
+}
+function s6(t) {   // rollback spreads Power Peg to all eight; safeguards fail
+  const a = ramp(t, SH.S6.t0 - 0.45, SH.S6.t0) * (1 - ramp(t, SH.S6.t1 - 0.35, SH.S6.t1));
+  if (a <= 0) return; bgPanel(a);
+  const x0 = 240 - (8 * 40 + 7 * 10) / 2, y = 86;
+  const sw0 = C.removing + 0.25, sw1 = C.seven6 + 0.5, sp0 = C.spread - 0.15, sp1 = C.problem + 0.2;
+  for (let k = 0; k < 8; k++) {
+    const x = x0 + k * 50; let st = { col: COL.green, label: 'RLP' };
+    if (k === 7) st = { col: COL.red, label: 'POWER PEG' };
+    else { const tr = sw0 + (sw1 - sw0) * (k + 0.5) / 7, ts = sp0 + (sp1 - sp0) * k / 7;
+      if (t >= tr) st = { col: COL.dim, label: '' };
+      if (t >= ts) { st = { col: COL.red, label: 'POWER PEG' }; const d = 1 - ramp(t, ts - 0.25, ts); glowDot(x + 20, y - 8 - 30 * d, 2.2, COL.red, d > 0 ? 1 : 0); }
+      if (t >= ts - 0.25 && t < ts) glowDot(x + 20, y - 8 - 30 * (1 - ramp(t, ts - 0.25, ts)), 2.2, COL.amber, a); }
+    tile(x, y, k, st, a);
+  }
+  // rollback sweep
+  if (t > sw0 - 0.1 && t < sw1 + 0.3) { const sx = x0 - 6 + (7 * 50) * ramp(t, sw0 - 0.1, sw1); line(sx, y - 8, sx, y + 66, COL.white, 1.2, a * (1 - ramp(t, sw1, sw1 + 0.3))); }
+  txt('UPDATE REMOVED FROM 1-7', 240, 48, { font: 'NM', size: 7.5, col: COL.grey, align: 'center', a: a * ramp(t, sw0, sw0 + 0.3) * (1 - ramp(t, sp0 - 0.3, sp0)), track: 1.5 });
+  const n8 = ramp(t, sp1 - 0.1, sp1 + 0.2);
+  txt('8 OF 8 RUNNING POWER PEG', 240, 48, { font: 'NMB', size: 8.5, col: COL.red, align: 'center', a: a * n8, track: 1.5 });
+  // safeguards: a line that should hold, then breaks
+  const sg = ramp(t, C.safeguards - 0.1, C.safeguards + 0.25), br = ramp(t, C.failed, C.failed + 0.6), yl = 186;
+  txt('SAFEGUARDS', 240, yl - 8, { font: 'NM', size: 7, col: br > 0 ? COL.red : COL.white, align: 'center', a: a * sg * (1 - 0.5 * br), track: 2 });
+  for (let s = 0; s < 12; s++) { const sx = 66 + s * 29.5, fall = br * (6 + ((s * 37) % 11) * 2), rot = br * (((s * 53) % 7) - 3) * 0.08;
+    g.save(); g.translate((sx + 13) * S, (yl + fall) * S); g.rotate(rot); g.globalAlpha = a * sg * (1 - br * 0.85); g.fillStyle = br > 0 ? COL.red : COL.white; g.fillRect(-13 * S, -0.8 * S, 26 * S, 1.6 * S); g.restore(); }
+}
+function s7(t) {   // 45 minutes -> the loss
+  const a = ramp(t, C.b8 + 0.02, C.b8 + 0.25) * (1 - ramp(t, C.loss - 0.2, C.loss + 0.15));
+  g.save(); const sg = g.createLinearGradient(0, 0, 230 * S, 0); sg.addColorStop(0, `rgba(0,0,0,${0.88 * a})`); sg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sg; g.fillRect(0, 0, 230 * S, H); g.restore();
+  g.save(); g.shadowColor = 'rgba(0,0,0,0.85)'; g.shadowBlur = 8 * S;
+  txt('45', 30, 120, { font: 'NMB', size: 58, a }); txt('MINUTES', 34, 140, { font: 'NM', size: 9, col: COL.grey, a, track: 3 }); g.restore();
+  const p = ramp(t, C.minutes, C.trading ?? (C.runaway + 0.6)); line(34, 148, 34 + 120, 148, COL.dim, 1.5, a); line(34, 148, 34 + 120 * p, 148, COL.red, 1.5, a);
+  txt('9:30', 34, 160, { font: 'NM', size: 6.5, col: COL.grey, a, track: 1 }); txt('10:15 ET', 154, 160, { font: 'NM', size: 6.5, col: COL.grey, align: 'right', a: a * ramp(t, C.runaway, C.runaway + 0.3), track: 1 });
+  // the loss resolves digit by digit, left to right, on "four hundred sixty million dollars"
+  const b = ramp(t, C.loss, C.loss + 0.3), fin = '$460,000,000+';
+  if (b > 0) { let s = ''; const lock0 = C.four8 - 0.1, lock1 = C.dollars + 0.25;
+    for (let k = 0; k < fin.length; k++) { const ch = fin[k], tl = lock0 + (lock1 - lock0) * k / (fin.length - 1);
+      s += (/[0-9]/.test(ch) && t < tl) ? String(Math.floor((Math.sin((t * 37 + k * 13.1)) * 0.5 + 0.5) * 10) % 10) : ch; }
+    const endRed = ramp(t, SH.END.t0 - 8 / FPS, SH.END.t0 - 2 / FPS);
+    const col = endRed > 0 ? `rgb(${243 + (255 - 243) * endRed | 0},${246 - 187 * endRed | 0},${255 - 208 * endRed | 0})` : COL.white;
+    txt('LOSS', 240, 108, { font: 'NM', size: 8, col: COL.grey, align: 'center', a: b, track: 3 });
+    g.save(); g.shadowColor = 'rgba(0,0,0,0.85)'; g.shadowBlur = 10 * S; txt(s, 240, 146, { font: 'NMB', size: 36, col, align: 'center', a: b }); g.restore(); }
+}
+function end(t) {
+  rect(0, 0, 480, 270, '#000000', 1); const a = ramp(t, SH.END.t0 + 0.05, SH.END.t0 + 0.4);
+  txt('THE EIGHTH SERVER', 240, 128, { font: 'NSB', size: 18, align: 'center', a, track: 5 });
+  line(200, 140, 280, 140, COL.red, 0.8, a); txt('1 AUGUST 2012', 240, 156, { font: 'NM', size: 8, col: COL.grey, align: 'center', a, track: 2.5 });
+  txt('Source: SEC Release No. 34-70694', 240, 246, { font: 'NM', size: 6.5, col: COL.grey, align: 'center', a: a * 0.85, track: 0.5 });
+}
+window.renderFrame = (i) => {
+  const t0 = performance.now(), t = i / FPS; g.clearRect(0, 0, W, H);
+  if (inShot(t, 'S1')) s1(t); if (inShot(t, 'S2')) s2(t); if (inShot(t, 'S3')) s3(t); if (inShot(t, 'S4')) s4(t);
+  if (inShot(t, 'S5')) s5(t); if (t >= SH.S6.t0 - 0.45 && t < SH.S6.t1) s6(t); if (inShot(t, 'S7')) s7(t); if (t >= SH.END.t0) end(t);
+  return { ms: performance.now() - t0, url: cv.toDataURL('image/png') };
+};
+window.info = { ready: true, W, H };
+</script></body></html>

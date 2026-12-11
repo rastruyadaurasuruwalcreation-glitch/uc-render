@@ -1,0 +1,85 @@
+# Universal Creator - bounded PREVIEW render (authorized by the user 11 Dec 2026: "GitHub's bounded preview and performance tests are authorized").
+# Renders the 3D and 2D layers of one original project in parallel at native preview size, records per-frame timings,
+# composites them into a silent H.264 preview. No audio, no reference material, no secrets. Inputs reach steps only as env vars.
+name: uc-preview
+run-name: uc-preview ${{ inputs.run_tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      project: {description: "project dir under uc_preview/", required: true}
+      run_tag: {description: "unique hex tag", required: true}
+      size: {description: "WxH", required: true, default: "480x270"}
+permissions:
+  contents: read
+defaults:
+  run: {shell: bash, working-directory: uc_preview}
+env:
+  UC_PROJECT: ${{ inputs.project }}
+  UC_RUN_TAG: ${{ inputs.run_tag }}
+  UC_SIZE: ${{ inputs.size }}
+jobs:
+  layer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy: {matrix: {layer: [hall, gfx]}}
+    steps:
+      - name: Validate inputs
+        working-directory: .
+        run: |
+          set -euo pipefail
+          [[ "$UC_PROJECT" =~ ^[a-z0-9-]{1,40}$ ]] || exit 1; [[ "$UC_RUN_TAG" =~ ^[0-9a-f]{8,32}$ ]] || exit 1; [[ "$UC_SIZE" =~ ^[0-9]{2,4}x[0-9]{2,4}$ ]] || exit 1
+          echo "{\"job_start\": $(date +%s.%N)" > "$RUNNER_TEMP/t.part"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: uc_preview/engine_env/package-lock.json}
+      - uses: actions/cache@v4
+        with: {path: ~/uc-ffmpeg, key: "ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_preview/engine_env/ffmpeg_pin.json') }}"}
+      - name: Install ffmpeg + node deps + chromium
+        run: |
+          set -euo pipefail
+          bash tools/gh_setup_ffmpeg.sh engine_env/ffmpeg_pin.json "$HOME/uc-ffmpeg"
+          npm ci --prefix engine_env --ignore-scripts
+          cd engine_env && PLAYWRIGHT_BROWSERS_PATH=ms-playwright npx playwright-core install chromium-headless-shell
+          echo ", \"setup_end\": $(date +%s.%N)" >> "$RUNNER_TEMP/t.part"
+      - name: Render layer
+        env: {LAYER: "${{ matrix.layer }}"}
+        run: |
+          set -euo pipefail
+          mkdir -p out/frames
+          W=${UC_SIZE%x*}; H=${UC_SIZE#*x}
+          python3 tools/preview_task.py "$UC_PROJECT" "$LAYER" > out/task.json
+          N=$(python3 -c "import json;print(json.load(open('$UC_PROJECT/timeline.json'))['frames'])")
+          FPS=$(python3 -c "import json;print(json.load(open('$UC_PROJECT/timeline.json'))['fps'])")
+          echo ", \"render_start\": $(date +%s.%N)" >> "$RUNNER_TEMP/t.part"
+          PLAYWRIGHT_BROWSERS_PATH=engine_env/ms-playwright node uc/adapters/threejs_render.mjs "$UC_PROJECT/$LAYER.html" engine_env/node_modules "$W" "$H" < out/task.json > out/results.jsonl
+          echo ", \"render_end\": $(date +%s.%N)" >> "$RUNNER_TEMP/t.part"
+          python3 -c "import json;r=[json.loads(l) for l in open('out/results.jsonl')][-1];assert r['ok'],r['errors'];assert len(r['frames'])==$N"
+          PF=bgra; [ "$LAYER" = hall ] && PF=bgr0
+          ffmpeg -v error -framerate "$FPS" -i out/frames/f_%06d.png -c:v ffv1 -level 3 -pix_fmt $PF out/$LAYER.mkv
+          rm -rf out/frames
+          echo ", \"encode_end\": $(date +%s.%N), \"nproc\": $(nproc)}" >> "$RUNNER_TEMP/t.part"
+          tr -d '\n' < "$RUNNER_TEMP/t.part" > out/timings.json; cat out/timings.json
+          lscpu | grep -E "Model name|^CPU\(s\)" > out/cpu.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: "layer-${{ matrix.layer }}-${{ inputs.run_tag }}", path: uc_preview/out/, retention-days: 3, if-no-files-found: error}
+  assemble:
+    needs: layer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: {path: ~/uc-ffmpeg, key: "ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_preview/engine_env/ffmpeg_pin.json') }}"}
+      - uses: actions/download-artifact@v4
+        with: {pattern: "layer-*-${{ inputs.run_tag }}", path: uc_preview/in}
+      - name: Composite (2D RGBA over 3D), silent H.264 preview
+        run: |
+          set -euo pipefail
+          bash tools/gh_setup_ffmpeg.sh engine_env/ffmpeg_pin.json "$HOME/uc-ffmpeg"
+          mkdir -p out; t0=$(date +%s)
+          ffmpeg -v error -i in/layer-hall-*/hall.mkv -i in/layer-gfx-*/gfx.mkv -filter_complex "[0:v][1:v]overlay=format=auto,format=yuv420p" -c:v libx264 -preset slow -crf 16 -movflags +faststart out/video.mp4
+          ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames,width,height,r_frame_rate -of json out/video.mp4 > out/probe.json
+          for L in hall gfx; do cp in/layer-$L-*/timings.json out/timings_$L.json; cp in/layer-$L-*/results.jsonl out/results_$L.jsonl; cp in/layer-$L-*/cpu.txt out/cpu_$L.txt; done
+          echo "{\"composite_s\": $(( $(date +%s) - t0 ))}" > out/timings_assemble.json; cat out/probe.json
+      - uses: actions/upload-artifact@v4
+        with: {name: "preview-${{ inputs.run_tag }}", path: uc_preview/out/, retention-days: 3, if-no-files-found: error}

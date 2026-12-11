@@ -1,0 +1,189 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body><script type="module">
+// The Eighth Server - 3D layer (original scene; no reference media). Stateless: frame i depends only on timeline.json.
+// Contract (uc.adapter/1 threejs): window.info.ready, window.renderFrame(i) -> {ms, url}.
+// Shots: S1 row reveal, S2 update sweep + push to 8th status LED (match cut to 2D toggle), S4 macro order pulses,
+// S5 crane-up over 212 order nodes firing executions, HOLD dark red hall, S7 drift back. S3/S6 are 2D-only (black here).
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const T = await (await fetch('/timeline.json')).json();
+let HP = {}; try { HP = JSON.parse(decodeURIComponent(location.hash.slice(1) || '{}')); } catch (e) {}
+const QS = { proxy: { msaa: 2, bloom: true, shadow: 512, sub: 1 }, final: { msaa: 4, bloom: true, shadow: 2048, sub: 4 } };
+const Q = QS[HP.quality || 'proxy'];
+const FPS = T.fps, C = T.cues, W = window.innerWidth, H = window.innerHeight;
+const clamp01 = x => Math.min(1, Math.max(0, x)), sm = x => { x = clamp01(x); return x * x * (3 - 2 * x); };
+const ramp = (t, a, b) => sm((t - a) / (b - a));
+const shotOf = t => T.shots.find(s => t >= s.t0 && t < s.t1) || T.shots[T.shots.length - 1];
+const SH = Object.fromEntries(T.shots.map(s => [s.id, s]));
+
+// ---------------------------------------------------------------- renderer + look
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const BG = new THREE.Color('#04060a');
+const scene = new THREE.Scene(); scene.background = BG; scene.fog = new THREE.FogExp2(BG, 0.075);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.06;
+const camera = new THREE.PerspectiveCamera(38, W / H, 0.05, 80);
+
+// floor: dark satin metal, faint tile seams via a procedural canvas texture (original)
+const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
+g.fillStyle = '#7a7a7a'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#3a3a3a'; g.fillRect(0, 0, 256, 3); g.fillRect(0, 0, 3, 256);
+const rough = new THREE.CanvasTexture(cv); rough.wrapS = rough.wrapT = THREE.RepeatWrapping; rough.repeat.set(16, 16);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: '#0b0d11', metalness: 0.75, roughness: 0.42, roughnessMap: rough }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+// ---------------------------------------------------------------- the eight servers
+const N8 = 8, BX = k => (k - 3.5) * 1.05, FRONT = 0.66;
+const bodyMat = new THREE.MeshStandardMaterial({ color: '#1b1f26', metalness: 0.7, roughness: 0.4 });
+const slatMat = new THREE.MeshStandardMaterial({ color: '#0a0c10', metalness: 0.5, roughness: 0.6 });
+const bodyG = new RoundedBoxGeometry(0.84, 2.3, 1.3, 3, 0.03), slatG = new THREE.BoxGeometry(0.66, 0.035, 0.02);
+const stripG = new THREE.BoxGeometry(0.56, 0.022, 0.012), ledG = new THREE.SphereGeometry(0.028, 12, 8);
+const blades = [];
+for (let k = 0; k < N8; k++) {
+  const grp = new THREE.Group(); grp.position.set(BX(k), 0, 0); scene.add(grp);
+  const body = new THREE.Mesh(bodyG, bodyMat); body.position.y = 1.15; body.castShadow = body.receiveShadow = true; grp.add(body);
+  for (let s = 0; s < 16; s++) { const m = new THREE.Mesh(slatG, slatMat); m.position.set(0, 0.25 + s * 0.1, FRONT - 0.005); grp.add(m); }
+  const stripMat = new THREE.MeshStandardMaterial({ color: '#000', emissive: new THREE.Color('#9fb8ff'), emissiveIntensity: 1 });
+  const strips = [0.55, 0.95, 1.35, 1.75].map(y => { const m = new THREE.Mesh(stripG, stripMat); m.position.set(0, y, FRONT + 0.004); grp.add(m); return m; });
+  const ledMat = new THREE.MeshStandardMaterial({ color: '#000', emissive: new THREE.Color('#9fb8ff'), emissiveIntensity: 2 });
+  const led = new THREE.Mesh(ledG, ledMat); led.position.set(0.3, 2.12, FRONT + 0.01); grp.add(led);
+  const glow = new THREE.PointLight('#9fb8ff', 0.6, 2.2, 2); glow.position.set(0, 1.2, FRONT + 0.35); grp.add(glow);
+  blades.push({ grp, stripMat, ledMat, glow });
+}
+// overhead cable tray + ceiling light strips (depth cues)
+const trayMat = new THREE.MeshStandardMaterial({ color: '#15181d', metalness: 0.6, roughness: 0.5 });
+const tray = new THREE.Mesh(new THREE.BoxGeometry(10, 0.06, 0.5), trayMat); tray.position.set(0, 2.85, 0.2); scene.add(tray);
+const key = new THREE.SpotLight('#dfe7ff', 60, 18, 0.55, 0.8, 2); key.position.set(-2, 5.5, 4); key.target.position.set(1, 0.8, 0);
+key.castShadow = true; key.shadow.mapSize.set(Q.shadow, Q.shadow); scene.add(key, key.target);
+const rim = new THREE.SpotLight('#ffb27a', 25, 14, 0.5, 0.9, 2); rim.position.set(6, 4, -3); rim.target.position.set(2, 1, 0); scene.add(rim, rim.target);
+scene.add(new THREE.HemisphereLight('#2a3550', '#000000', 0.12));
+
+// ---------------------------------------------------------------- order pulses + 212 order nodes (instanced)
+const PMAX = 900, pulseG = new THREE.BoxGeometry(0.24, 0.011, 0.011);
+const pulses = new THREE.InstancedMesh(pulseG, new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), PMAX);
+pulses.instanceMatrix.setUsage(THREE.DynamicDrawUsage); pulses.frustumCulled = false; scene.add(pulses);
+pulses.setColorAt(0, new THREE.Color());
+const NODES = []; for (let r = 0; r < 12; r++) for (let c = 0; c < 18; c++) if (NODES.length < 212) NODES.push([-3.6 + c * 0.424, 2.0 + r * 0.42]);
+const nodeMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.02, 0.07), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), 212);
+nodeMesh.frustumCulled = false; scene.add(nodeMesh);
+const SMAX = 2600, streaks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.42, 0.012), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), SMAX);
+streaks.instanceMatrix.setUsage(THREE.DynamicDrawUsage); streaks.frustumCulled = false; scene.add(streaks);
+streaks.setColorAt(0, new THREE.Color());
+
+// deterministic birth lists (inverse cumulative rate), computed once
+function rng(s) { return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function births(rate, t0, t1, seed, dt = 1 / 240) { const out = [], R = rng(seed); let acc = R(); for (let t = t0; t < t1; t += dt) { acc += rate(t) * dt; while (acc >= 1) { acc -= 1; out.push(t + R() * dt); } } return out; }
+const S4b = births(t => 3 + 42 * ramp(t, C.sending, C.filled), C.defective - 0.2, SH.S5.t0, 11);
+const S7b = births(t => 90 * (1 - ramp(t, C.loss, C.dollars)), SH.S7.t0 - 0.5, SH.END.t0, 23);
+const nodeRate = t => 0.3 + 11 * ramp(t, C.generated, C.executions);
+const S5b = []; { const all = births(t => 212 * nodeRate(t), SH.S5.t0 - 0.6, SH.S5.t1 + 0.4, 37); const R = rng(41); for (const t of all) S5b.push([t, Math.floor(R() * 212)]); }
+const LIFE = 1.6, SLIFE = 0.55, AMBER = new THREE.Color('#ffb347'), RED = new THREE.Color('#ff3b2f'), WHITE = new THREE.Color('#f3f6ff');
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3(), tmpC = new THREE.Color();
+
+function setPulses(t, shot) {
+  let n = 0;
+  const lane = (b, k) => { const R = rng(Math.floor(b * 1e5) + k); return [R(), R(), R()]; };
+  const emit = (list, fromBlades, col, speed, y0, y1) => {
+    for (const b of list) { const a = t - b; if (a < 0 || a > LIFE || n >= PMAX) continue;
+      const [r1, r2, r3] = lane(b, 3); const k = fromBlades[Math.floor(r3 * fromBlades.length)];
+      const y = y0 + r1 * (y1 - y0), sx = (r2 - 0.5) * 0.5, d = a * speed;
+      p.set(BX(k) + 0.3 + sx - d, y, FRONT + 0.06 + r2 * (speed < 2 ? 0.25 : 0.7)); q.identity();   // signals leave along the row, toward the aisle
+      sc.set(1 + speed * 0.35, 1, 1); m4.compose(p, q, sc); pulses.setMatrixAt(n, m4);
+      tmpC.copy(col).multiplyScalar((speed < 2 ? 1.3 : 2.4) * (1 - a / LIFE) + 0.25); pulses.setColorAt(n, tmpC); n++; }
+  };
+  if (shot === 'S4' || shot === 'S5') emit(S4b, [7], AMBER, 1.5, 0.8, 1.5);
+  if (shot === 'S7') emit(S7b, [0, 1, 2, 3, 4, 5, 6, 7], RED, 2.2, 0.45, 1.95);
+  pulses.count = n; pulses.instanceMatrix.needsUpdate = true; if (pulses.instanceColor) pulses.instanceColor.needsUpdate = true;
+}
+function setNodes(t, shot) {
+  const on = shot === 'S5' ? ramp(t, SH.S5.t0, SH.S5.t0 + 0.6) : 0;
+  q.identity(); sc.set(1, 1, 1);
+  NODES.forEach(([x, z], k) => { p.set(x, 0.012, z); m4.compose(p, q, sc); nodeMesh.setMatrixAt(k, m4); nodeMesh.setColorAt(k, tmpC.copy(WHITE).multiplyScalar(0.2 + 0.75 * on)); });
+  nodeMesh.visible = on > 0; nodeMesh.instanceMatrix.needsUpdate = true; nodeMesh.instanceColor.needsUpdate = true;
+  let n = 0;
+  if (shot === 'S5') for (const [b, k] of S5b) { const a = t - b; if (a < 0 || a > SLIFE || n >= SMAX) continue;
+    const [x, z] = NODES[k]; p.set(x, 0.21 + a * 2.4, z); m4.compose(p, q, sc); streaks.setMatrixAt(n, m4);
+    streaks.setColorAt(n, tmpC.copy(AMBER).lerp(WHITE, 0.35).multiplyScalar(3.4 * (1 - a / SLIFE))); n++; }
+  streaks.count = n; streaks.instanceMatrix.needsUpdate = true; if (streaks.instanceColor) streaks.instanceColor.needsUpdate = true;
+}
+
+// ---------------------------------------------------------------- blade states (colour language: blue idle, green updated, amber old code, red runaway)
+const IDLE = new THREE.Color('#8fa9ff'), GREEN = new THREE.Color('#3dffa2');
+function setBlades(t, shot) {
+  const sweep0 = C.updated, sweep1 = C.servers2 + 0.35;
+  for (let k = 0; k < N8; k++) {
+    const b = blades[k]; let col = IDLE.clone(), I = 1.0;
+    if (t >= sweep0) {
+      if (k < 7) { const tk = sweep0 + (sweep1 - sweep0) * k / 7; const f = ramp(t, tk, tk + 0.18); col.lerp(GREEN, f); I = 1 + 2.2 * Math.max(0, 1 - Math.abs(t - tk - 0.12) / 0.25); }
+      else { const f = ramp(t, C.eighth2 - 0.1, C.eighth2 + 0.25); col.lerp(AMBER, f * 0.85); I = 1 - 0.55 * f + f * 0.6 * (0.5 + 0.5 * Math.sin(t * 9)); }
+    }
+    if (t >= SH.S4.t0) {
+      if (k === 7) { const f = ramp(t, C.defective - 0.3, C.sending); col.copy(AMBER).lerp(RED, f * 0.6); I = 1.4 + 1.8 * f * (0.6 + 0.4 * Math.sin(t * 23)); }
+    }
+    if (t >= SH.S6.t0) { col.copy(RED); I = shot === 'HOLD' ? 0.55 : 1.2 + 0.5 * Math.sin(t * 17 + k); if (shot === 'S7') I *= 1 - 0.75 * ramp(t, C.loss, C.dollars + 0.6); }
+    b.stripMat.emissive.copy(col); b.stripMat.emissiveIntensity = I; b.ledMat.emissive.copy(col); b.ledMat.emissiveIntensity = (k === 7 && shot === 'S2' ? 1.1 : 2) * I;
+    b.glow.color.copy(col); b.glow.intensity = 0.55 * I;
+  }
+}
+
+// ---------------------------------------------------------------- camera (per-shot keys in seconds, smoothstep between)
+const V = (x, y, z) => new THREE.Vector3(x, y, z), X8 = BX(7);
+const CAM = {
+  S1: [[SH.S1.t0, V(-6.8, 1.55, 6.4), V(0.2, 1.05, 0)], [SH.S1.t1, V(-5.4, 1.45, 5.0), V(0.6, 1.1, 0)]],
+  S2: [[SH.S2.t0, V(-3.6, 1.3, 3.1), V(-1.2, 1.1, 0.3)], [C.nobody, V(1.6, 1.35, 2.9), V(X8 - 0.4, 1.2, 0.5)],
+       [C.eighth2 - 0.1, V(X8 - 0.1, 1.9, 1.9), V(X8 + 0.3, 2.1, FRONT)], [SH.S2.t1, V(X8 + 0.3, 2.12, 1.05), V(X8 + 0.3, 2.12, FRONT)]],
+  S4: [[SH.S4.t0, V(X8 + 1.05, 1.25, 1.75), V(X8, 1.1, FRONT)], [SH.S4.t1, V(X8 + 0.75, 1.2, 1.32), V(X8 - 0.05, 1.12, FRONT)]],
+  S5: [[SH.S5.t0, V(X8 + 0.9, 1.6, 2.3), V(X8 - 0.3, 1.0, 1.0)], [C.million5, V(1.8, 5.6, 9.4), V(0, 0, 3.6)], [SH.S5.t1, V(1.4, 6.3, 10.2), V(0, 0, 3.8)]],
+  HOLD: [[SH.S6.t1 - 0.4, V(-5.1, 1.35, 5.0), V(1.0, 1.0, 0)], [SH.HOLD.t1, V(-5.15, 1.35, 5.05), V(1.0, 1.0, 0)]],
+  S7: [[SH.S7.t0, V(-4.4, 1.3, 4.4), V(1.2, 1.0, 0)], [SH.END.t0, V(-7.6, 1.75, 7.6), V(0.8, 1.05, 0)]],
+};
+function setCamera(t, shot) {
+  const K = CAM[shot]; let a = K[0], b = K[K.length - 1];
+  for (let j = 0; j < K.length - 1; j++) if (t >= K[j][0] && t <= K[j + 1][0]) { a = K[j]; b = K[j + 1]; break; }
+  const f = t <= K[0][0] ? 0 : t >= K[K.length - 1][0] ? 1 : sm((t - a[0]) / (b[0] - a[0]));
+  const pos = t <= K[0][0] ? K[0][1] : t >= K[K.length - 1][0] ? K[K.length - 1][1] : a[1].clone().lerp(b[1], f);
+  const tgt = t <= K[0][0] ? K[0][2] : t >= K[K.length - 1][0] ? K[K.length - 1][2] : a[2].clone().lerp(b[2], f);
+  camera.position.copy(pos); camera.up.set(Math.sin(t * 0.35) * 0.008, 1, 0); camera.lookAt(tgt);
+  camera.fov = shot === 'S4' ? 30 : shot === 'S2' && t > C.eighth2 ? 38 - 10 * ramp(t, C.eighth2, SH.S2.t1) : 38; camera.updateProjectionMatrix();
+}
+
+// ---------------------------------------------------------------- post: bloom + vignette/grade
+const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: Q.msaa });
+const composer = new EffectComposer(renderer, rt);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.55, 0.35, 0.85); if (Q.bloom) composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, fade: { value: 1 } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: 'uniform sampler2D tDiffuse;uniform float fade;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);vec2 d=vUv-.5;float v=1.-dot(d,d)*1.25;c.rgb*=v*fade;c.rgb=mix(c.rgb,c.rgb*vec3(.96,1.,1.06),.5);gl_FragColor=c;}' });
+composer.addPass(grade);
+
+function stateAt(t) {
+  let shot = shotOf(t).id;
+  if (shot === 'S6') shot = t >= SH.S6.t1 - 0.4 ? 'HOLD' : null;   // S6 is opaque 2D except its dissolve into the hold
+  if (shot === 'S3' || shot === 'END') shot = null;
+  return shot;
+}
+window.renderFrame = (i) => {
+  const t0 = performance.now(), t = i / FPS, shot = stateAt(t);
+  if (!shot) { renderer.setRenderTarget(null); renderer.setClearColor(0, 1); renderer.clear(); renderer.getContext().finish();
+    return { ms: performance.now() - t0, url: renderer.domElement.toDataURL('image/png'), skipped: true }; }
+  setBlades(t, shot); setPulses(t, shot); setNodes(t, shot); setCamera(t, shot);
+  grade.uniforms.fade.value = shot === 'HOLD' ? 0.8 : 1;
+  composer.render(); renderer.getContext().finish();
+  return { ms: performance.now() - t0, url: renderer.domElement.toDataURL('image/png'), shot };
+};
+setBlades(0, 'S1'); setCamera(0, 'S1'); renderer.compile(scene, camera);
+window.info = { ready: true, W, H, quality: HP.quality || 'proxy' };
+</script></body></html>

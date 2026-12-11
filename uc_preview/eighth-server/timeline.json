@@ -1,0 +1,129 @@
+{
+ "fps": 15,
+ "total_s": 45.0,
+ "frames": 675,
+ "cues": {
+  "b1": 0.0,
+  "update1": 2.266,
+  "disaster": 3.527,
+  "knight": 4.694,
+  "updated": 5.478,
+  "servers2": 7.262,
+  "nobody": 8.182,
+  "eighth2": 9.716,
+  "b3": 10.6395,
+  "reused": 11.178,
+  "flag3": 11.678,
+  "activated": 12.792,
+  "powerpeg": 13.292,
+  "abandoned": 14.792,
+  "y2003": 15.417,
+  "b4": 16.8627,
+  "reached": 17.685,
+  "eighth4": 18.106,
+  "defective": 19.242,
+  "sending": 20.617,
+  "repeatedly": 21.401,
+  "even": 22.606,
+  "filled": 23.89,
+  "b5": 24.8359,
+  "twelve": 25.227,
+  "generated": 26.272,
+  "four5": 27.556,
+  "million5": 27.943,
+  "executions": 28.409,
+  "b6": 29.7181,
+  "removing": 29.768,
+  "seven6": 31.041,
+  "spread": 32.382,
+  "problem": 32.757,
+  "safeguards": 33.916,
+  "failed": 34.677,
+  "b6_end": 35.925,
+  "b8": 37.1254,
+  "minutes": 37.687,
+  "runaway": 38.357,
+  "loss": 40.039,
+  "four8": 41.357,
+  "sixty": 41.925,
+  "dollars": 42.732,
+  "b8_end": 43.458
+ },
+ "shots": [
+  {
+   "id": "S1",
+   "t0": 0.0,
+   "t1": 4.594
+  },
+  {
+   "id": "S2",
+   "t0": 4.594,
+   "t1": 10.61
+  },
+  {
+   "id": "S3",
+   "t0": 10.61,
+   "t1": 16.803
+  },
+  {
+   "id": "S4",
+   "t0": 16.803,
+   "t1": 24.736
+  },
+  {
+   "id": "S5",
+   "t0": 24.736,
+   "t1": 29.318
+  },
+  {
+   "id": "S6",
+   "t0": 29.318,
+   "t1": 36.045
+  },
+  {
+   "id": "HOLD",
+   "t0": 36.045,
+   "t1": 37.025
+  },
+  {
+   "id": "S7",
+   "t0": 37.025,
+   "t1": 43.708
+  },
+  {
+   "id": "END",
+   "t0": 43.708,
+   "t1": 45.0
+  }
+ ],
+ "transitions": [
+  {
+   "from": "S2",
+   "to": "S3",
+   "type": "match_cut"
+  },
+  {
+   "from": "S4",
+   "to": "S5",
+   "type": "match_move",
+   "dur": 0.0
+  },
+  {
+   "from": "S5",
+   "to": "S6",
+   "type": "graphic_dissolve",
+   "dur": 0.45
+  },
+  {
+   "from": "S6",
+   "to": "HOLD",
+   "type": "dissolve",
+   "dur": 0.35
+  },
+  {
+   "from": "S7",
+   "to": "END",
+   "type": "cut"
+  }
+ ]
+}
