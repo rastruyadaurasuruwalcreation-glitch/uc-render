@@ -119,7 +119,7 @@
   "bloom_strength": 0.4,
   "bloom_radius": 0.35,
   "bloom_threshold": 0.85,
-  "dof_aperture": 0.06,
+  "dof_aperture": 0.09,
   "dof_maxblur": 0.012,
   "vignette": 0.5,
   "grain": 0.03,

@@ -181,7 +181,7 @@ function setState(t) {
   if (O.memory_t !== undefined) for (let k = 0; k < 3; k++) { const a = (t - O.memory_t - k * 0.22) / 0.7; if (a < 0 || a > 1) continue;
     m4.compose(along(PEG, a), qI, sc.setScalar(1)); ghost.setMatrixAt(n, m4); ghost.setColorAt(n, col.copy(AMBER).multiplyScalar(2.4 * Math.sin(Math.PI * a))); n++; }
   ghost.count = n; ghost.instanceMatrix.needsUpdate = true; if (n) ghost.instanceColor.needsUpdate = true;
-  if (O.rake_t !== undefined) { const u = ease((t - O.rake_t) / 1.4); rake.position.copy(MOD).add(V([-0.16 + 0.3 * u, 0.09, 0.14])); rake.intensity = 0.45 * ramp(t, O.rake_t - 0.3, O.rake_t + 0.2); }
+  if (O.rake_t !== undefined) { const u = ease((t - O.rake_t) / 1.4); rake.position.copy(MOD).add(V([-0.16 + 0.3 * u, 0.09, 0.14])); rake.intensity = 0.18 * ramp(t, O.rake_t - 0.3, O.rake_t + 0.2); }
 }
 
 // ------------------------------------------------ camera (M3) with focus pull toggle -> module -> FILLED

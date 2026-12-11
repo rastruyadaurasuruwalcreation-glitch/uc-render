@@ -216,7 +216,9 @@ const tokens = new THREE.InstancedMesh(new RoundedBoxGeometry(0.036, 0.02, 0.02,
 tokens.frustumCulled = false; scene.add(tokens);
 const tok = []; { const R = rng(212); for (let i = 0; i < 212; i++) tok.push({ b: (O.parent_t ?? 25.0) + i * 0.0052 + R() * 0.02, y: 0.9 + R() * 0.7, x: -0.1 + R() * 0.5 }); }
 // --- execution slips: fall from the cable trays, pile in the aisle (cone heap, grows with the fills)
-const NSL = 4200, slips = new THREE.InstancedMesh(new THREE.BoxGeometry(0.075, 0.0015, 0.05), new THREE.MeshStandardMaterial({ color: '#a59f92', roughness: 0.8, metalness: 0.0 }), NSL);
+// slips read as printed execution tickets: matte paper with print lines, darker base so spots cannot blow the heap out (S5a)
+const slipTex = canvasTex(128, 88, (g, w, h) => { g.fillStyle = '#d8d2c4'; g.fillRect(0, 0, w, h); g.fillStyle = '#4a463e'; for (let y = 14; y < h - 8; y += 11) g.fillRect(10, y, w - 22 - ((y * 7) % 38), 3); g.fillStyle = '#9a3a22'; g.fillRect(w - 32, 6, 22, 9); });
+const NSL = 4200, slips = new THREE.InstancedMesh(new THREE.BoxGeometry(0.075, 0.0015, 0.05), new THREE.MeshStandardMaterial({ map: slipTex, color: '#8f8a7e', roughness: 0.9, metalness: 0.0, envMapIntensity: 0.3 }), NSL);
 slips.castShadow = true; slips.receiveShadow = true; slips.frustumCulled = false; scene.add(slips);
 const HEAP = V([0.13, 0, -2.55]), HR = 0.52, F0 = O.fill_t ?? 26.3;
 const heapH = t => 1.25 * Math.pow(clamp01((t - F0) / 3.2), 0.8) + 0.035 * Math.max(0, t - F0 - 3.2);
@@ -243,13 +245,14 @@ const amberRoom = new THREE.PointLight(AMBER, 0, 7, 1.6); amberRoom.position.set
 const EXTRA_FOCUS = [HEAP.clone().add(V([0, 0.7, 0])), DOOR.clone(), dispM.position.clone(), V([0.12, 1.25, -1.6])];
 function setState(t) {
   baseState(t);
+  const tq = Math.round(t * 30) / 30;   // displays update once per frame, so sub-frame accumulation cannot ghost the digits
   for (let k = 0; k < 7; k++) {   // rollback flight (S2 path reversed), then the cartridge sits back in the tray
     const F = flights[k], c = carts[k], e = ej(k), dur = F.done - F.L;
     if (t >= e) { const back = clamp01((t - e) / dur), tt = F.done - back * dur; c.g.position.copy(hermite(F.path, tt)); c.g.quaternion.copy(qA).slerp(qB, ease(clamp01((tt - F.L) / (F.land - F.L)) * 1.4)); c.g.visible = true;
       c.face.emissiveIntensity = 0.6 + 2.0 * Math.sin(Math.PI * back); bays[k].slotMat.emissive.copy(AMBER); bays[k].slotMat.emissiveIntensity = 0.5 + 0.8 * emitOn(k, t); }
   }
   const spread = Math.max(...[0, 1, 2, 3, 4, 5, 6].map(k => emitOn(k, t)));
-  amberRoom.intensity = 1.4 * spread + 0.6 * emitOn(7, t);
+  amberRoom.intensity = 1.4 * spread + 0.6 * emitOn(7, t) + (O.amber ?? 0) * spread * (0.85 + 0.15 * Math.sin(t * 9));
   for (let k = 0; k < 8; k++) if (emitOn(k, t) > 0) { bays[k].lamp.color.copy(AMBER); bays[k].lamp.intensity = Math.max(bays[k].lamp.intensity, 1.2 * emitOn(k, t) * (0.8 + 0.2 * Math.sin(t * 31 + k))); }
   // streaks: length = distance covered in half a frame-time window (shutter 0.5) x 3 for a readable smear
   let n = 0;
@@ -274,10 +277,20 @@ function setState(t) {
   // shutter + spark on the jam
   shutter.position.set(0.15, shY(t) + 0.5, -5.2); shSpark.position.set(0.15, shY(t), -5.1); shSpark.intensity = t > SH0 + 0.7 ? 3 * Math.max(0, 1 - (t - SH0 - 0.7) / 0.25) : 0;
   // wall display: executions, then elapsed time (S7a)
-  if (O.clock_t0 !== undefined && t >= O.clock_t0) { const u = clamp01((t - O.clock_t0) / (O.clock_t1 - O.clock_t0)), mm = Math.floor(45 * ease(u)), ss = Math.floor((45 * ease(u) - mm) * 60) % 60;
+  if (O.clock_t0 !== undefined && t >= O.clock_t0) { const u = clamp01((tq - O.clock_t0) / (O.clock_t1 - O.clock_t0)), mm = Math.floor(45 * ease(u)), ss = Math.floor((45 * ease(u) - mm) * 60) % 60;
     drawDisp('ELAPSED', `${String(mm).padStart(2, '0')}:${String(u >= 1 ? 0 : ss).padStart(2, '0')}`, '#ffb347'); }
-  else if (t >= (O.exec0 ?? 26.27)) drawDisp('EXECUTIONS', (t >= (O.exec_full ?? 28.41) ? '\u2248' : '') + execN(t).toLocaleString('en-US'), '#ffb347');
+  else if (t >= (O.exec0 ?? 26.27)) drawDisp('EXECUTIONS', (tq >= (O.exec_full ?? 28.41) ? '\u2248' : '') + execN(tq).toLocaleString('en-US'), '#ffb347');
   else drawDisp('ORDERS', 'NORMAL', '#7fd6ff');
+  // S7a tail: the hall goes dark bank by bank (breaker clunks), the wall clock and SMARS 08's amber lamp are the last lights
+  const BO = O.blackout_t; if (BO !== undefined) {
+    const off = (t0) => 1 - ramp(t, t0, t0 + 0.12);
+    for (let k = 0; k < 7; k++) { const f = off(BO + k * 0.4); bays[k].lamp.intensity *= f; bays[k].slotMat.emissiveIntensity *= f; strips[k].uniforms.gain.value *= 0.15 + 0.85 * f; }
+    spots.forEach((s, i) => { s.intensity = LOOK.spot * off(BO + 0.2 + i * 0.4); }); rim.intensity = LOOK.rim * (0.25 + 0.75 * off(BO + 2.6));
+    amberRoom.intensity *= off(BO + 2.9); exitL.intensity = 0.5 * off(BO + 3.0);
+    const last = off(BO + 3.9); bays[7].lamp.intensity *= last; bays[7].slotMat.emissiveIntensity *= last; strips[7].uniforms.gain.value *= 0.1 + 0.9 * last;
+    dispM.material.color.setScalar(1.5 * (0.2 + 0.8 * off(BO + 3.4))); streaks.visible = t < BO + 2.9;
+    leds.forEach((l, i) => { const k = Number.isInteger(l.k) ? l.k : i % 7, f = k === 7 ? last : off(BO + k * 0.4); if (f < 1) { ledIM.getColorAt(i, col); ledIM.setColorAt(i, col.multiplyScalar(f)); } }); ledIM.instanceColor.needsUpdate = true;
+  }
 }
 
 // ------------------------------------------------ camera (M3) and focus pull

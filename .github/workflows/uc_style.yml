@@ -12,6 +12,8 @@ on:
       run_tag: {description: "unique hex tag", required: true}
       size: {description: "WxH", required: true, default: "1920x1080"}
       quality: {description: "scene quality preset (final|look|proxy)", required: false, default: "final"}
+      nchunk: {description: "chunk jobs, sized from measured per-frame cost (1-12)", required: false, default: "12"}
+      chunks: {description: "JSON list 0..nchunk-1 (matrix)", required: false, default: "[0,1,2,3,4,5,6,7,8,9,10,11]"}
 permissions:
   contents: read
 defaults:
@@ -22,18 +24,20 @@ env:
   UC_RUN_TAG: ${{ inputs.run_tag }}
   UC_SIZE: ${{ inputs.size }}
   UC_QUALITY: ${{ inputs.quality || 'final' }}
-  NCHUNK: "12"
+  NCHUNK: ${{ inputs.nchunk || '12' }}
+  UC_CHUNKS: ${{ inputs.chunks || '[0,1,2,3,4,5,6,7,8,9,10,11]' }}
 jobs:
   chunk:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    strategy: {fail-fast: false, matrix: {chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}}
+    strategy: {fail-fast: false, matrix: {chunk: "${{ fromJSON(inputs.chunks || '[0,1,2,3,4,5,6,7,8,9,10,11]') }}"}}
     steps:
       - name: Validate inputs
         working-directory: .
         run: |
           set -euo pipefail
-          [[ "$UC_PROJECT" =~ ^[a-z0-9-]{1,40}$ ]] || exit 1; [[ "$UC_SCENE" =~ ^[a-z0-9]{1,20}$ ]] || exit 1; [[ "$UC_RUN_TAG" =~ ^[0-9a-f]{8,32}$ ]] || exit 1; [[ "$UC_SIZE" =~ ^[0-9]{2,4}x[0-9]{2,4}$ ]] || exit 1; [[ "$UC_QUALITY" =~ ^(final|look|proxy)$ ]] || exit 1
+          [[ "$UC_PROJECT" =~ ^[a-z0-9-]{1,40}$ ]] || exit 1; [[ "$UC_SCENE" =~ ^[a-z0-9]{1,20}$ ]] || exit 1; [[ "$UC_RUN_TAG" =~ ^[0-9a-f]{8,32}$ ]] || exit 1; [[ "$UC_SIZE" =~ ^[0-9]{2,4}x[0-9]{2,4}$ ]] || exit 1; [[ "$UC_QUALITY" =~ ^(final|look|proxy)$ ]] || exit 1; [[ "$NCHUNK" =~ ^([1-9]|1[0-2])$ ]] || exit 1
+          [[ "$UC_CHUNKS" == "[$(seq -s, 0 $((NCHUNK-1)))]" ]] || { echo "chunks $UC_CHUNKS != 0..$((NCHUNK-1))"; exit 1; }
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm, cache-dependency-path: uc_preview/engine_env/package-lock.json}
