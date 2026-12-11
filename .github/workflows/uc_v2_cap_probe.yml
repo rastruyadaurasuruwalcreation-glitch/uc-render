@@ -1,0 +1,138 @@
+# Bounded software benchmark. Two fixed public test scenes, eight frames per job. No production modifications.
+name: UC - Eighth V2 sample-cap probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [deploy, powerpeg]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c4c30c9557e622632ec2bdbb900ffc5044a19986
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: uc_preview/engine_env/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: uc_preview/engine_env/ms-playwright
+          key: pw-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_preview/engine_env/package-lock.json') }}-hs-ffmpeg
+      - name: Cache pinned standalone FFmpeg
+        uses: actions/cache@v4
+        with:
+          path: ~/uc-ffmpeg
+          key: ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_preview/engine_env/ffmpeg_pin.json') }}
+      - name: Install pinned standalone FFmpeg and FFprobe
+        working-directory: uc_preview
+        run: |
+          set -euo pipefail
+          mkdir -p perf_probe
+          # Reuse the exact installer and cache of the successful production run.
+          # GITHUB_PATH becomes effective in the NEXT workflow step.
+          bash tools/gh_setup_ffmpeg.sh engine_env/ffmpeg_pin.json "$HOME/uc-ffmpeg" 2>&1 | tee perf_probe/ffmpeg_setup.log
+      - name: Prepare existing engine
+        working-directory: uc_preview/engine_env
+        run: |
+          set -euo pipefail
+          {
+            command -v ffmpeg || { echo 'Standalone FFmpeg missing after pinned setup'; exit 1; }
+            command -v ffprobe || { echo 'Standalone FFprobe missing after pinned setup'; exit 1; }
+            ffmpeg -version | sed -n '1p'
+            ffprobe -version | sed -n '1p'
+            python3 - <<'CHECK'
+          import json, re, subprocess
+          from pathlib import Path
+          expected = json.loads(Path('ffmpeg_pin.json').read_text())['version']
+          for binary in ('ffmpeg', 'ffprobe'):
+              banner = subprocess.check_output([binary, '-version'], text=True).splitlines()[0]
+              m = re.search(r'version n?(\d+\.\d+(?:\.\d+)?)', banner)
+              if not m or m.group(1) != expected:
+                  raise SystemExit(f'{binary}: expected {expected}, got {banner}')
+          CHECK
+            npm ci --ignore-scripts
+            PLAYWRIGHT_BROWSERS_PATH=ms-playwright npx playwright-core install chromium-headless-shell ffmpeg
+          } 2>&1 | tee ../perf_probe/engine_setup.log
+      - name: Compare bounded full-quality frame samples
+        working-directory: uc_preview
+        env:
+          SCENE_NAME: ${{ matrix.scene }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, shutil, subprocess, tempfile, time
+          P = pathlib.Path
+          root = P.cwd()
+          name = os.environ['SCENE_NAME']
+          frames = {'deploy':[62,63,89,135], 'powerpeg':[59,123,200,201]}[name]
+          src = root/'eighth-v2'
+          renderer = root/'uc/adapters/threejs_render.mjs'
+          nm = (root/'engine_env/node_modules').resolve()
+          out = root/'perf_probe'
+          out.mkdir(exist_ok=True)
+          env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH=str(root/'engine_env/ms-playwright'))
+          def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          def replace_once(s, old, new):
+              if s.count(old)!=1: raise RuntimeError('Unexpected source anchor: '+old)
+              return s.replace(old,new,1)
+          def run(args, **kw): return subprocess.run(args, check=True, capture_output=True, text=True, **kw)
+          def metric(a,b):
+              r=run(['ffmpeg','-hide_banner','-i',str(a),'-i',str(b),'-lavfi','ssim','-f','null','-'],timeout=60)
+              m=re.search(r'All:([0-9.]+)',r.stderr)
+              if not m: raise RuntimeError('SSIM missing')
+              return float(m[1])
+          report={'schema':'uc.v2_cap_probe/1','baseline_commit':'c4c30c9557e622632ec2bdbb900ffc5044a19986','scene':name,'frames':frames,'source_sha256':sha(src/'common.js'),'renderer_sha256':sha(renderer),'cpu':run(['lscpu'],timeout=10).stdout,'modes':{},'comparisons':[],'warning':'Sparse frame test only; no motion or production approval.'}
+          def save(): (out/'report.json').write_text(json.dumps(report,indent=2)+'\n')
+          save()
+          with tempfile.TemporaryDirectory(prefix='uc-v2-probe-') as d:
+              temp=P(d)
+              scene=temp/'scene';shutil.copytree(src,scene)
+              common=scene/'common.js'
+              # Only cap accumulation in experimental mode. Same geometry, optics, post effects, resolution and scene timing.
+              common.write_text(replace_once(common.read_text(),"const Q = Object.assign({}, look.quality[HP.quality || 'final']);","const Q = Object.assign({}, look.quality[HP.quality || 'final']);\n  if (Number.isInteger(HP.sample_cap)) Q.max_samples = Math.max(Q.min_samples, Math.min(Q.max_samples, HP.sample_cap));"))
+              adapter=temp/'renderer.mjs'
+              adapter.write_text(replace_once(renderer.read_text(),'out.frames.push({ i, wall_ms: Date.now() - w0 });','out.frames.push({ i, wall_ms: Date.now() - w0, scene_ms: r.ms, samples: r.samples, motion_px: r.motion_px });'))
+              run(['node','--check',str(adapter)],timeout=30)
+              for mode,params in [('baseline',{'quality':'final'}),('cap6',{'quality':'final','sample_cap':6})]:
+                  target=out/mode;target.mkdir()
+                  task={'task_id':mode+'_'+name,'data_dir':str(scene),'out_dir':str(target),'frames':frames,'params':params}
+                  start=time.monotonic()
+                  try:
+                      result=subprocess.run(['node',str(adapter),str(scene/(name+'.html')),str(nm),'1920','1080'],input=json.dumps(task)+'\n',capture_output=True,text=True,env=env,timeout=600)
+                  except subprocess.TimeoutExpired as exc:
+                      for label,data in [('stdout',exc.stdout),('stderr',exc.stderr)]:
+                          (target/(label+'.log')).write_bytes(data if isinstance(data,bytes) else (data or '').encode())
+                      report['error']={'mode':mode,'reason':'timeout'};save();raise
+                  (target/'stdout.log').write_text(result.stdout);(target/'stderr.log').write_text(result.stderr)
+                  if result.returncode: raise RuntimeError('Renderer failed: '+str(result.returncode))
+                  records=[json.loads(l) for l in result.stdout.splitlines() if l.strip()]
+                  if len(records)!=2 or not records[0].get('ready') or not records[1].get('ok'): raise RuntimeError('Bad renderer result: '+str(records)[:1000])
+                  rows=records[1]['frames']
+                  if [r['i'] for r in rows]!=frames: raise RuntimeError('Frame ID mismatch')
+                  for k,r in enumerate(rows):
+                      img=target/f'f_{k:06d}.png'
+                      dims=run(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','csv=p=0:s=x',str(img)],timeout=30).stdout.strip()
+                      if dims!='1920x1080': raise RuntimeError('Wrong frame dimensions: '+dims)
+                      if not isinstance(r.get('samples'),int) or r['samples']<3 or r['samples']>(6 if mode=='cap6' else (12 if name=='deploy' else 16)): raise RuntimeError('Unexpected sample count')
+                      new=target/f'frame_{r["i"]:03d}.png';img.rename(new);r.update(image=new.name,sha256=sha(new))
+                  report['modes'][mode]={'params':params,'total_s':round(time.monotonic()-start,3),'frames':rows};save()
+              for a,b in zip(report['modes']['baseline']['frames'],report['modes']['cap6']['frames']):
+                  report['comparisons'].append({'frame':a['i'],'baseline_samples':a['samples'],'candidate_samples':b['samples'],'baseline_s':a['wall_ms']/1000,'candidate_s':b['wall_ms']/1000,'ssim':metric(out/'baseline'/a['image'],out/'cap6'/b['image']),'identical_png':a['sha256']==b['sha256']})
+              report['sampled_speed_ratio']=sum(r['baseline_s'] for r in report['comparisons'])/sum(r['candidate_s'] for r in report['comparisons']);save()
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: uc-v2-cap-probe-${{ matrix.scene }}
+          path: uc_preview/perf_probe/
+          retention-days: 3
+          if-no-files-found: warn
