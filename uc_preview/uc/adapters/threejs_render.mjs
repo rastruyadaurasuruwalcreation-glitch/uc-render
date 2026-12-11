@@ -37,7 +37,7 @@ for await (const line of rl) {
     fs.mkdirSync(task.out_dir, { recursive: true });
     const s0 = Date.now();
     page = await browser.newPage({ viewport: { width: +W, height: +H } });
-    page.on('pageerror', e => out.errors.push(String(e))); page.on('console', m => { if (m.type() === 'error') out.errors.push('console: ' + m.text()); }); page.on('requestfailed', q => out.errors.push('reqfail: ' + q.url()));
+    page.on('pageerror', e => out.errors.push(String(e)));
     await page.goto(`http://127.0.0.1:${port}/${SCENE}#${encodeURIComponent(JSON.stringify(task.params || {}))}`);
     await page.waitForFunction(() => window.info && window.info.ready, null, { timeout: 180000 });
     out.setup_ms = Date.now() - s0;
