@@ -1,0 +1,146 @@
+{
+ "t0": 31.0,
+ "t1": 31.4,
+ "fps": 30,
+ "frames": 12,
+ "cues": {
+  "knight": 4.694,
+  "updated": 5.478,
+  "servers2": 7.262,
+  "nobody": 8.182,
+  "eighth2": 9.716
+ },
+ "camera": {
+  "pos": [
+   [
+    29.3333,
+    [
+     0.62,
+     1.4,
+     2.45
+    ]
+   ],
+   [
+    31.6,
+    [
+     0.56,
+     1.38,
+     2.2
+    ]
+   ],
+   [
+    33.4,
+    [
+     0.42,
+     1.3,
+     1.35
+    ]
+   ]
+  ],
+  "target": [
+   [
+    29.3333,
+    [
+     -0.35,
+     1.15,
+     -1.2
+    ]
+   ],
+   [
+    31.6,
+    [
+     -0.25,
+     1.1,
+     -0.6
+    ]
+   ],
+   [
+    33.4,
+    [
+     -0.3,
+     1.2,
+     -2.6
+    ]
+   ]
+  ]
+ },
+ "focus": [
+  [
+   29.3333,
+   1
+  ],
+  [
+   31.3,
+   0
+  ],
+  [
+   32.4,
+   2
+  ],
+  [
+   33.4,
+   2
+  ]
+ ],
+ "look": {
+  "background": "#0b0f15",
+  "fog_color": "#0d121a",
+  "fog_density": 0.055,
+  "exposure": 1.05,
+  "env_intensity": 0.22,
+  "hemi": 0.45,
+  "spot": 24,
+  "rim": 34,
+  "shaft": 0.05,
+  "fov": 34,
+  "lift": 0.0,
+  "bloom_strength": 0.42,
+  "bloom_radius": 0.35,
+  "bloom_threshold": 0.82,
+  "dof_aperture": 0.0018,
+  "dof_maxblur": 0.008,
+  "vignette": 0.5,
+  "grain": 0.03,
+  "quality": {
+   "final": {
+    "shutter": 0.5,
+    "min_samples": 3,
+    "max_samples": 12,
+    "px_per_sample": 3.0,
+    "jitter": true,
+    "msaa": 0,
+    "dof": true,
+    "grain": true,
+    "shadow_map": 2048
+   },
+   "look": {
+    "shutter": 0.5,
+    "min_samples": 1,
+    "max_samples": 1,
+    "px_per_sample": 1000000000.0,
+    "jitter": false,
+    "msaa": 0,
+    "dof": true,
+    "grain": true,
+    "shadow_map": 1024
+   },
+   "proxy": {
+    "shutter": 0.5,
+    "min_samples": 1,
+    "max_samples": 1,
+    "px_per_sample": 1000000000.0,
+    "jitter": false,
+    "msaa": 0,
+    "dof": false,
+    "grain": false,
+    "shadow_map": 512
+   }
+  }
+ },
+ "opts": {},
+ "timeline_frames": [
+  880,
+  1002
+ ],
+ "style_of": "s6a"
+}
