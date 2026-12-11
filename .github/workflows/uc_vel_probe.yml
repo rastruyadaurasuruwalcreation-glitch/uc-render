@@ -1,0 +1,120 @@
+# Isolated velocity-blur screening (Round 4). Approved accumulation renderer untouched: candidate common.js is copied into a temp scene only.
+# First frame of each config is a warm-up (shader compile), excluded from timing.
+name: UC - Velocity blur screen
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c4c30c9557e622632ec2bdbb900ffc5044a19986
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cand
+          sparse-checkout: uc_preview/experiments/velocity
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: uc_preview/engine_env/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: uc_preview/engine_env/ms-playwright
+          key: pw-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_preview/engine_env/package-lock.json') }}-hs-ffmpeg
+      - name: Cache pinned standalone FFmpeg
+        uses: actions/cache@v4
+        with:
+          path: ~/uc-ffmpeg
+          key: ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_preview/engine_env/ffmpeg_pin.json') }}
+      - name: Install pinned standalone FFmpeg and FFprobe
+        working-directory: uc_preview
+        run: |
+          set -euo pipefail
+          mkdir -p vel_probe
+          # Reuse the exact installer and cache of the successful production run.
+          # GITHUB_PATH becomes effective in the NEXT workflow step.
+          bash tools/gh_setup_ffmpeg.sh engine_env/ffmpeg_pin.json "$HOME/uc-ffmpeg" 2>&1 | tee vel_probe/ffmpeg_setup.log
+      - name: Prepare existing engine
+        working-directory: uc_preview/engine_env
+        run: |
+          set -euo pipefail
+          {
+            command -v ffmpeg || { echo 'Standalone FFmpeg missing after pinned setup'; exit 1; }
+            command -v ffprobe || { echo 'Standalone FFprobe missing after pinned setup'; exit 1; }
+            ffmpeg -version | sed -n '1p'
+            ffprobe -version | sed -n '1p'
+            python3 - <<'CHECK'
+          import json, re, subprocess
+          from pathlib import Path
+          expected = json.loads(Path('ffmpeg_pin.json').read_text())['version']
+          for binary in ('ffmpeg', 'ffprobe'):
+              banner = subprocess.check_output([binary, '-version'], text=True).splitlines()[0]
+              m = re.search(r'version n?(\d+\.\d+(?:\.\d+)?)', banner)
+              if not m or m.group(1) != expected:
+                  raise SystemExit(f'{binary}: expected {expected}, got {banner}')
+          CHECK
+            npm ci --ignore-scripts
+            PLAYWRIGHT_BROWSERS_PATH=ms-playwright npx playwright-core install chromium-headless-shell ffmpeg
+          } 2>&1 | tee ../vel_probe/engine_setup.log
+      - name: Velocity screen
+        working-directory: uc_preview
+        run: |
+          set -euo pipefail
+          python3 - <<'PYBENCH'
+          import json, os, pathlib, shutil, signal, subprocess, tempfile, time
+          P=pathlib.Path; root=P.cwd(); out=root/'vel_probe'; out.mkdir(exist_ok=True)
+          src=root/'eighth-v2'; cand=P(os.environ['GITHUB_WORKSPACE'])/'cand/uc_preview/experiments/velocity/common_vel.js'
+          renderer=root/'uc/adapters/threejs_render.mjs'; nm=(root/'engine_env/node_modules').resolve()
+          env=dict(os.environ,PLAYWRIGHT_BROWSERS_PATH=str(root/'engine_env/ms-playwright'))
+          def rep(s,a,b):
+              if s.count(a)!=1: raise RuntimeError('anchor '+a)
+              return s.replace(a,b,1)
+          V1=dict(vel=1,aa='fxaa',n=1); V2=dict(vel=1,aa='smaa',n=1); V3=dict(vel=1,n=3,centre=1)
+          # (job, scene, params, frames; frames[0] is the warm-up, keep pngs)
+          D=[45,45,90,135,160]; PP=[59,59,123,200,201]
+          JOBS=[('deploy/base','deploy',{},[45,45,90],True),
+                ('deploy/raw1','deploy',dict(n=1),D,True),('deploy/vel_fxaa','deploy',V1,D,True),('deploy/vel_smaa','deploy',V2,D,True),('deploy/vel_j3','deploy',V3,D,True),
+                ('powerpeg/raw1','powerpeg',dict(n=1),PP,True),('powerpeg/vel_fxaa','powerpeg',V1,PP,True),('powerpeg/vel_smaa','powerpeg',V2,PP,True),('powerpeg/vel_j3','powerpeg',V3,PP,True),
+                # consecutive intervals split in two processes; the shared frame tests the chunk boundary
+                ('seq/deploy_a','deploy',V1,[56]+list(range(56,63)),False),('seq/deploy_b','deploy',V1,[62]+list(range(62,68)),False),
+                ('seq/powerpeg_a','powerpeg',V1,[118]+list(range(118,125)),False),('seq/powerpeg_b','powerpeg',V1,[124]+list(range(124,130)),False)]
+          report={'schema':'uc.vel_probe/1','source_commit':'c4c30c9557e622632ec2bdbb900ffc5044a19986','cand_sha':subprocess.check_output(['sha256sum',str(cand)],text=True).split()[0],'jobs':{}}
+          def save(): (out/'report.json').write_text(json.dumps(report,indent=2)+'\n')
+          with tempfile.TemporaryDirectory(prefix='uc-vel-') as d:
+              tmp=P(d); scene=tmp/'scene'; shutil.copytree(src,scene); orig=(scene/'common.js').read_text()
+              a=renderer.read_text(); a=rep(a,'const [scene, nm, W, H] = process.argv.slice(2);','const [scene, nmArg, W, H] = process.argv.slice(2); const nm = path.resolve(nmArg);')
+              a=rep(a,'out.frames.push({ i, wall_ms: Date.now() - w0 });','out.frames.push({ i, wall_ms: Date.now() - w0, samples: r.samples, vt: r.vt });')
+              adapter=tmp/'renderer.mjs'; adapter.write_text(a)
+              for name,sc,params,frames,keep in JOBS:
+                  (scene/'common.js').write_text(orig if name=='deploy/base' else cand.read_text())
+                  target=out/name; target.mkdir(parents=True)
+                  task={'task_id':name,'data_dir':str(scene),'out_dir':str(target),'frames':frames,'params':dict(params,quality='final')}
+                  t0=time.monotonic()
+                  with subprocess.Popen(['node',str(adapter),str(scene/f'{sc}.html'),str(nm),'1920','1080'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,env=env,start_new_session=True) as p:
+                      try: so,se=p.communicate(json.dumps(task)+'\n',timeout=900)
+                      except subprocess.TimeoutExpired: os.killpg(p.pid,signal.SIGKILL); so,se=p.communicate(); raise
+                  (target/'stderr.log').write_text(se)
+                  rec=[json.loads(l) for l in so.splitlines() if l.strip()]; assert p.returncode==0 and rec[-1]['ok'],(se[-800:],rec[-1:])
+                  rows=rec[-1]['frames']; assert [r['i'] for r in rows]==frames
+                  report['jobs'][name]={'elapsed_s':time.monotonic()-t0,'warmup':rows[:1],'timed':rows[1:]}
+                  if not keep:
+                      subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-framerate','30','-start_number','1','-i',str(target/'f_%06d.png'),'-c:v','libx264','-crf','10','-preset','slow','-pix_fmt','yuv444p',str(target/'seq.mp4')],check=True)
+                      for f in target.glob('f_*.png'):
+                          if f.name not in ('f_000001.png','f_%06d.png'%(len(frames)-1)): f.unlink()   # keep both ends for the boundary check
+                  save()
+          print(json.dumps(report,indent=1)[:6000])
+          PYBENCH
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: uc-vel-probe
+          path: uc_preview/vel_probe/
+          retention-days: 3
+          if-no-files-found: warn
