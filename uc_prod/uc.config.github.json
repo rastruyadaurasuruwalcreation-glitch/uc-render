@@ -13,7 +13,7 @@
  },
  "plugins": [],
  "capability_registries": [
-  "registry_local/sorting_station_evidence.json"
+  "registry_local/production_profiles.json"
  ],
  "limits": {
   "task_timeout_s": 3000,
@@ -26,5 +26,6 @@
   "keep_if_render_seconds_over": 120,
   "bytes_per_frame_estimate": 1500000
  },
- "ffmpeg_required": "8.1.4"
+ "ffmpeg_required": "8.1.4",
+ "render_only_worker": true
 }

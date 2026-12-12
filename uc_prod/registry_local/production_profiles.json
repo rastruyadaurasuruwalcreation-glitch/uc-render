@@ -1,0 +1,115 @@
+{
+ "schema": "uc.capreg/1",
+ "note": "Production profiles registered 12 Dec 2026 (Hark). Scene-specific evidence stays pinned; recipe-level evidence names its implementation sha.",
+ "capabilities": {
+  "motion_blur_velocity_rigid": {
+   "kind": "engine",
+   "description": "single-sample colour + per-object screen-velocity gather blur + FXAA (kit3d velocity profile). Valid ONLY for rigid meshes / instanced meshes with stable ids and camera motion, motion under 0.12 W per frame. NOT for deformation, intra-shutter visibility/intensity change (births, sparks, flashes), points/lines/sprites, or heavy occlusion over bright backgrounds (no depth weighting)."
+  },
+  "motion_blur_accumulation": {
+   "kind": "engine",
+   "description": "adaptive sub-frame accumulation, shutter 0.5, R2 jitter (approved M7). Quality fallback for anything velocity does not support."
+  },
+  "vector_2d_animation": {
+   "kind": "engine",
+   "description": "Canvas 2D vector graphics animated per frame, rendered by the threejs adapter's generic HTML page driver"
+  }
+ },
+ "evidence": [
+  {
+   "capability": "webgl3d",
+   "adapter": "threejs",
+   "adapter_version": "1.1.0",
+   "test_id": "VEL-SEQ-01",
+   "scene_or_recipe": "kit3d:velocity-fxaa-v1",
+   "evidence_level": "measured",
+   "note": "kit3d sha256 91bbe1185fa6001e... == common_vel.js of commit 215c54c1. GH run 48979274687 (same runner, 2x15 consecutive 1080p frames, Power Peg): 4.0 s vs 24.5-25.0 s accumulation, moving SSIM 0.976-0.988; run 48842892049 (8 frames, deploy+Power Peg). Rigid/instanced + camera motion only; see capability limits."
+  },
+  {
+   "capability": "cpu_only",
+   "adapter": "threejs",
+   "adapter_version": "1.1.0",
+   "test_id": "VEL-SEQ-01",
+   "scene_or_recipe": "kit3d:velocity-fxaa-v1",
+   "evidence_level": "measured",
+   "note": "kit3d sha256 91bbe1185fa6001e... == common_vel.js of commit 215c54c1. GH run 48979274687 (same runner, 2x15 consecutive 1080p frames, Power Peg): 4.0 s vs 24.5-25.0 s accumulation, moving SSIM 0.976-0.988; run 48842892049 (8 frames, deploy+Power Peg). Rigid/instanced + camera motion only; see capability limits."
+  },
+  {
+   "capability": "motion_blur_velocity_rigid",
+   "adapter": "threejs",
+   "adapter_version": "1.1.0",
+   "test_id": "VEL-SEQ-01",
+   "scene_or_recipe": "kit3d:velocity-fxaa-v1",
+   "evidence_level": "measured",
+   "note": "kit3d sha256 91bbe1185fa6001e... == common_vel.js of commit 215c54c1. GH run 48979274687 (same runner, 2x15 consecutive 1080p frames, Power Peg): 4.0 s vs 24.5-25.0 s accumulation, moving SSIM 0.976-0.988; run 48842892049 (8 frames, deploy+Power Peg). Rigid/instanced + camera motion only; see capability limits."
+  },
+  {
+   "capability": "webgl3d",
+   "adapter": "threejs",
+   "adapter_version": "1.1.0",
+   "test_id": "V2-ACCUM-01",
+   "scene_or_recipe": "eighth-v2:accum",
+   "evidence_level": "measured",
+   "note": "approved Eighth Server V2 common.js (sha 36c1f412...), runs 48774444941/48774449716 (user-approved look) and same-runner baseline 48979274687. Scene-specific recipe: does not by itself make the kit accumulation profile eligible."
+  },
+  {
+   "capability": "motion_blur_accumulation",
+   "adapter": "threejs",
+   "adapter_version": "1.1.0",
+   "test_id": "V2-ACCUM-01",
+   "scene_or_recipe": "eighth-v2:accum",
+   "evidence_level": "measured",
+   "note": "approved Eighth Server V2 common.js (sha 36c1f412...), runs 48774444941/48774449716 (user-approved look) and same-runner baseline 48979274687. Scene-specific recipe: does not by itself make the kit accumulation profile eligible."
+  },
+  {
+   "capability": "vector_2d_animation",
+   "adapter": "threejs",
+   "adapter_version": "1.1.0",
+   "test_id": "HT01",
+   "scene_or_recipe": "html2d:canvas-v1",
+   "scene_sha256": "14208ee33024bcdf6df200cc50f48bdb0f0c85bc6d3e6dec6e6c9f7eb7d9151b",
+   "evidence_level": "measured",
+   "note": "watch W2 diagram rendered by uc/adapters/threejs_render.mjs (4 frames 480x270): non-uniform frames, consecutive frames differ (evidence_watch/HT01.json). Pinned to this scene. | re-run 12 Dec 20:59 after footer-size fix: std [23.36, 24.57, 25.36, 24.85], diffs [1.55, 3.8, 3.47]"
+  },
+  {
+   "capability": "cpu_only",
+   "adapter": "threejs",
+   "adapter_version": "1.1.0",
+   "test_id": "HT01",
+   "scene_or_recipe": "html2d:canvas-v1",
+   "scene_sha256": "14208ee33024bcdf6df200cc50f48bdb0f0c85bc6d3e6dec6e6c9f7eb7d9151b",
+   "evidence_level": "measured",
+   "note": "watch W2 diagram rendered by uc/adapters/threejs_render.mjs (4 frames 480x270): non-uniform frames, consecutive frames differ (evidence_watch/HT01.json). Pinned to this scene. | re-run 12 Dec 20:59 after footer-size fix: std [23.36, 24.57, 25.36, 24.85], diffs [1.55, 3.8, 3.47]"
+  },
+  {
+   "capability": "webgl3d",
+   "adapter": "threejs",
+   "adapter_version": "1.1.0",
+   "test_id": "KIT-ACCUM-01",
+   "scene_or_recipe": "kit3d:accum-v1",
+   "scene_sha256": "ed1800b59ac6d69cbe022a7ff8d8a54751720d7035d54b9159d4b3096ee6eaa3",
+   "evidence_level": "measured",
+   "note": "KIT-ACCUM-01 (local, one machine, 1920x1080, watch W1 frames 45-46): accumulation steady 33.9 s/frame vs velocity 4.5 s (7.5x); accum differs from 1-sample in moving areas (mean abs 2.0/6.2), so sub-frames ran. Pinned to watch escape.html sha. Fidelity note: on frame 46 velocity SSIM vs accumulation 0.9665 < 1-sample 0.9725 (fast balance rim); velocity not proven faithful for this shot."
+  },
+  {
+   "capability": "motion_blur_accumulation",
+   "adapter": "threejs",
+   "adapter_version": "1.1.0",
+   "test_id": "KIT-ACCUM-01",
+   "scene_or_recipe": "kit3d:accum-v1",
+   "scene_sha256": "ed1800b59ac6d69cbe022a7ff8d8a54751720d7035d54b9159d4b3096ee6eaa3",
+   "evidence_level": "measured",
+   "note": "KIT-ACCUM-01 (local, one machine, 1920x1080, watch W1 frames 45-46): accumulation steady 33.9 s/frame vs velocity 4.5 s (7.5x); accum differs from 1-sample in moving areas (mean abs 2.0/6.2), so sub-frames ran. Pinned to watch escape.html sha. Fidelity note: on frame 46 velocity SSIM vs accumulation 0.9665 < 1-sample 0.9725 (fast balance rim); velocity not proven faithful for this shot."
+  },
+  {
+   "capability": "camera_motion",
+   "adapter": "threejs",
+   "adapter_version": "1.1.0",
+   "test_id": "KIT-ACCUM-01",
+   "scene_or_recipe": "kit3d:accum-v1",
+   "scene_sha256": "ed1800b59ac6d69cbe022a7ff8d8a54751720d7035d54b9159d4b3096ee6eaa3",
+   "evidence_level": "observed",
+   "note": "KIT-ACCUM-01 frames 45-46 lie on the W1 eased push-in (build.py camera keys 0-3.0 s); camera moved between them. Observed, not a dedicated camera test."
+  }
+ ]
+}

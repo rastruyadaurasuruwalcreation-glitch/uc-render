@@ -26,7 +26,7 @@ from pathlib import Path
 from ..util import sha256_file, hash_obj, now_iso, atomic_write_text
 
 UC = Path(__file__).resolve().parents[2]
-SEG_VERSION = "uc.analyze.segments/1.0.0"
+SEG_VERSION = "uc.analyze.segments/1.1.0"
 MARKER = ".uc_segment.json"
 
 
@@ -34,17 +34,33 @@ class SegmentError(Exception):
     pass
 
 
-def _probe(src):
-    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries",
-                        "stream=r_frame_rate,nb_read_packets:format=duration", "-of", "json", str(src)],
-                       capture_output=True, text=True)
+def _frame_index(src):
+    # Index decoded presentation timestamps, not packet count or container duration.
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                        "-show_frames", "-show_streams", "-show_entries",
+                        "frame=best_effort_timestamp:stream=r_frame_rate,time_base,start_time",
+                        "-of", "json", str(src)], capture_output=True, text=True, timeout=3600)
     if r.returncode:
         raise SegmentError(f"ffprobe failed: {r.stderr[-300:]}")
-    d = json.loads(r.stdout)
-    s = d["streams"][0]
-    fps = Fraction(s["r_frame_rate"])
-    n = int(s.get("nb_read_packets") or round(float(d["format"]["duration"]) * fps))
-    return fps, n
+    try:
+        d = json.loads(r.stdout); stream = d["streams"][0]
+        fps, tb = Fraction(stream["r_frame_rate"]), Fraction(stream["time_base"])
+        pts = [int(f["best_effort_timestamp"]) for f in d["frames"]]
+        # The existing merger assumes CFR and zero video start. Refuse unsupported
+        # timelines instead of silently inventing timestamps. Allow bounded mux rounding (at most 5% of one frame).
+        if not pts or fps <= 0 or tb <= 0 or pts[0] != 0:
+            raise ValueError("requires a nonempty zero-start CFR video")
+        step = 1 / (fps * tb)
+        if any(b <= a for a, b in zip(pts, pts[1:])) or any(abs(p - i * step) > max(1, step / 20) for i, p in enumerate(pts)):
+            raise ValueError("non-CFR or ambiguous presentation timestamps")
+    except (KeyError, IndexError, ValueError, ZeroDivisionError) as exc:
+        raise SegmentError(f"frame-index unsupported: {exc}") from exc
+    return fps, tb, pts
+
+
+def _probe(src):
+    fps, _, pts = _frame_index(src)
+    return fps, len(pts)
 
 
 def plan_segments(nframes, fps, segment_s):
@@ -65,15 +81,18 @@ def seg_key(src_sha, seg, fps, width, no_cv):
                      "no_cv": bool(no_cv), "worker": WORKER_VERSION, "analyzer": ANALYZER_VERSION, "seg": SEG_VERSION})[:32]
 
 
-def _run_segment(py, src, d, seg, fps, width, no_cv):
+def _run_segment(py, src, d, seg, fps, width, no_cv, tb, pts):
     work = d / "work"
     if work.exists():
         shutil.rmtree(work)
     n = seg["last"] - seg["first"] + 1
-    start = (seg["first"] - 0.25) / float(fps) if seg["first"] else 0.0       # quarter-frame guard: frame-exact selection
+    selected = pts[seg["first"]:seg["last"] + 1]
+    window = d / "frame_window.json"
+    atomic_write_text(window, json.dumps({"time_base": str(tb), "pts": selected}))
+    start = float(selected[0] * tb)
     dur = n / float(fps)
-    cmd = [py, "-m", "uc.analyze.worker", "--src", str(src), "--out", str(work), "--start", f"{max(0.0, start):.6f}",
-           "--duration", f"{dur:.6f}", "--width", str(width)] + (["--no-cv"] if no_cv else [])
+    cmd = [py, "-m", "uc.analyze.worker", "--src", str(src), "--out", str(work), "--start", f"{start:.9f}",
+           "--duration", f"{dur:.9f}", "--frame-window", str(window.resolve()), "--width", str(width)] + (["--no-cv"] if no_cv else [])
     t0 = time.time()
     r = subprocess.run(cmd, cwd=str(UC), capture_output=True, text=True, timeout=3600, env={**os.environ, "PYTHONPATH": str(UC)})
     if r.returncode:
@@ -98,7 +117,8 @@ def analyze_segments(src, cache, segment_s=60.0, width=320, no_cv=False, py=None
     cache.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     src_sha = sha256_file(src)
-    fps, nframes = _probe(src)
+    fps, tb, pts = _frame_index(src)
+    nframes = len(pts)
     segs = plan_segments(nframes, fps, segment_s)
     py = py or sys.executable
     stats = {"hits": 0, "computed": 0, "redone_partial": 0}
@@ -118,7 +138,7 @@ def analyze_segments(src, cache, segment_s=60.0, width=320, no_cv=False, py=None
                 (d / MARKER).write_text(json.dumps({"tool": SEG_VERSION, "key": key, "segment": seg, "created": now_iso()}))
             if stop_after is not None and stats["computed"] >= stop_after:
                 raise SegmentError(f"stopped after {stop_after} computed segment(s) (simulated interruption)")
-            _run_segment(py, src, d, seg, fps, width, no_cv)
+            _run_segment(py, src, d, seg, fps, width, no_cv, tb, pts)
             stats["computed"] += 1
         seg_out.append({**seg, "key": key, "dir": d})
     merged = merge(seg_out, fps, nframes)

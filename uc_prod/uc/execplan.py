@@ -130,8 +130,9 @@ def require(m, cfg, store, tier, plan_path=None, ctx=None, requested=None, remot
     if rec["tier"] != tier:
         probs.append(f"plan is for tier {rec['tier']}, not {tier}")
     pl = P.build(m, cfg, tier)
-    if [t["task_id"] for t in pl["render"]] != rec["render_task_ids"] or pl["master"]["task_id"] != rec["master_task_id"] \
-            or pl["visual"]["task_id"] != rec["visual_task_id"]:
+    render_only = bool(cfg.raw.get("render_only_worker"))     # workers without audio/captions check render ids only
+    if [t["task_id"] for t in pl["render"]] != rec["render_task_ids"] or (not render_only and (pl["master"]["task_id"] != rec["master_task_id"]
+            or pl["visual"]["task_id"] != rec["visual_task_id"])):
         probs.append("task ids differ from the authorized plan (inputs changed)")
     if requested:
         extra = sorted(set(requested) - set(rec["render_task_ids"]))

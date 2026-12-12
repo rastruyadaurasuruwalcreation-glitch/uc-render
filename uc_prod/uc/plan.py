@@ -130,8 +130,8 @@ def build(manifest, cfg, tier_name="final"):
         ap = manifest.resolve(aspec["path"])
         if ap.exists():
             aud = ap
-        elif aspec["required"]:
-            raise ManifestError(f"required audio missing: {aspec['path']}")
+        elif aspec["required"] and not cfg.raw.get("render_only_worker"):
+            raise ManifestError(f"required audio missing: {aspec['path']}")   # render-only workers never receive audio
     d = manifest.m.get("delivery", {"crf": 18, "preset": "medium"})
     mspec = stage_spec(manifest, tier, total, bool(aud), bool(cap), aspec["tolerance_s"] if aud else None)
     mkey = {"stage": "master", "visual": visual["task_id"],

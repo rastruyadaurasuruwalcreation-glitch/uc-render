@@ -15,13 +15,14 @@ Reused/ported: cut rules from v0.6.2 tools/cut_events.py (uc/analyze/cuts.py); p
 similarity camera from v0.6.2 tools/legacy/track_generic.py; warp-residual object-motion measure from
 v0.6.2 tools/legacy/motion_gate.py (residual after compensating the fitted camera)."""
 import argparse, array, json, math, os, re, resource, subprocess, sys, time
+from fractions import Fraction
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 from uc.analyze import cuts as C          # noqa: E402
 
-WORKER_VERSION = "uc.analyze.worker/1.0.0"
+WORKER_VERSION = "uc.analyze.worker/1.1.0"
 try:
     import numpy as np
     import cv2
@@ -60,7 +61,7 @@ def stage_probe(ctx):
     start = max(0.0, ctx["start"])
     if start >= total:
         raise RuntimeError(f"start {start}s is beyond the source duration {total}s")
-    dur = min(ctx["duration"] or total, total - start)
+    dur = ctx["duration"] if ctx.get("frame_window") else min(ctx["duration"] or total, total - start)
     w, h = int(v["width"]), int(v["height"])
     aw = ctx["width"] - ctx["width"] % 2
     ah = int(round(aw * h / w / 2)) * 2
@@ -72,7 +73,31 @@ def stage_probe(ctx):
 
 
 def _seg_in(ctx):
+    if ctx.get("frame_window"):
+        return ["-ss", f"{ctx['start']:.6f}", "-t", f"{ctx['seg_dur']:.6f}", "-i", ctx["src"]]
     return ["-ss", f"{ctx['start']:.3f}", "-t", f"{ctx['seg_dur']:.3f}", "-i", ctx["src"]]
+
+
+# Exact video window for segmented analysis. Audio retains its independent time window.
+def _video_args(ctx, vf):
+    window = ctx.get("frame_window")
+    if window is None:
+        return [*_seg_in(ctx), "-an", "-vf", vf]
+    pts = window["pts"]; tb = Fraction(window["time_base"])
+    if not pts or tb <= 0:
+        raise RuntimeError("invalid frame window")
+    # Seek a little before the desired frame, retain source PTS, filter by integer
+    # timestamps, and stop after the exact number of selected frames. No input -t.
+    seek = max(0.0, float(pts[0] * tb) - 1.0)
+    select = f"settb=expr={tb.numerator}/{tb.denominator},select=between(pts\\,{pts[0]}\\,{pts[-1]})"
+    return ["-copyts", "-ss", f"{seek:.6f}", "-i", ctx["src"], "-map", "0:v:0", "-an",
+            "-vf", select + "," + vf, "-fps_mode", "passthrough", "-frames:v", str(len(pts))]
+
+
+def _check_video_count(ctx, n, stage):
+    window = ctx.get("frame_window")
+    if window is not None and n != len(window["pts"]):
+        raise RuntimeError(f"{stage}: decoded {n}, expected {len(window['pts'])}")
 
 
 # ---------------------------------------------------------------- stage: scan (ffmpeg, full frame rate)
@@ -83,19 +108,24 @@ def stage_scan(ctx):
     """Full-frame-rate scan at 320 px: signalstats (YAVG, YDIF, SATAVG, HUEAVG, YLOW, YHIGH) + scdet score."""
     mf = Path(ctx["tmp"]) / "meta.txt"
     vf = f"scale=320:-2:flags=area,signalstats,scdet=threshold=100,metadata=print:file={mf}"
-    r = sh(["ffmpeg", "-v", "error", "-nostdin", *_seg_in(ctx), "-an", "-vf", vf, "-f", "null", "-"], text=True)
+    r = sh(["ffmpeg", "-v", "error", "-nostdin", *_video_args(ctx, vf), "-f", "null", "-"], text=True)
     if r.returncode:
         raise RuntimeError(f"scan failed: {r.stderr[-300:]}")
-    rows, cur = [], None
+    rows, cur, actual_pts = [], None, []
     for line in mf.read_text().splitlines():
         if line.startswith("frame:"):
             cur = {}; rows.append(cur)
+            if ctx.get("frame_window"):
+                actual_pts.append(int(re.search(r"\bpts:\s*(-?\d+)", line).group(1)))
         else:
             m = META.search(line)
             if m and cur is not None:
                 key = m.group(2) or "SCD"
                 cur[key] = float(m.group(3))
     mf.unlink()
+    if ctx.get("frame_window") and actual_pts != ctx["frame_window"]["pts"]:
+        raise RuntimeError("scan: selected presentation timestamps differ from indexed frame window")
+    _check_video_count(ctx, len(rows), "scan")
     ctx["scan"] = rows
     return {"frames": len(rows), "method": "ffmpeg scale=320 signalstats + scdet (per decoded frame)",
             "per_frame": {k: [rnd(r.get(k, 0.0), 2) for r in rows] for k in ("YAVG", "YDIF", "SATAVG", "HUEAVG", "YLOW", "YHIGH", "SCD")}}
@@ -119,7 +149,7 @@ def stage_frames(ctx):
     aw, ah = (ctx["aw"], ctx["ah"]) if use_cv else (64, 36)
     # no scaler at all when the size already matches (a same-size swscale pass was measured to bias phase correlation)
     sc = "" if (aw, ah) == (ctx["src_w"], ctx["src_h"]) else f"scale={aw}:{ah}:flags=area,"
-    cmd = ["ffmpeg", "-v", "error", "-nostdin", *_seg_in(ctx), "-an", "-vf", f"{sc}format=rgb24",
+    cmd = ["ffmpeg", "-v", "error", "-nostdin", *_video_args(ctx, f"{sc}format=rgb24"),
            "-f", "rawvideo", "-"]
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE)
     fsz = aw * ah * 3
@@ -189,7 +219,9 @@ def stage_frames(ctx):
                         "clip_lo": sum(y <= 5 for y in Y) / n, "sat": sat,
                         "rgb_mean": [sum(buf[k::3]) / n for k in range(3)], "hist": _hist444(buf),
                         "lhist": [sum(1 for y in Y if int(y) >> 4 == b) / n for b in range(16)]})
-    p.wait()
+    if p.wait():
+        raise RuntimeError("frame decoder failed")
+    _check_video_count(ctx, len(per), "frames")
     ctx.update(per=per, cam=cam, thumbs=thumbs, thumb_size=(96, 54) if use_cv else (64, 36), cv_used=use_cv)
     return {"frames": len(per), "decode_size": [aw, ah], "cv_used": use_cv,
             "per_frame": {"luma": [rnd(p["luma"], 2) for p in per], "sat": [rnd(p["sat"], 2) for p in per]},
@@ -217,7 +249,7 @@ def stage_shots(ctx):
         return cov / (va * vb) if va > 0 and vb > 0 else 0.0
     sc = {o: score(o) for o in range(-2, 3)}
     off = max(sc, key=lambda o: (round(sc[o], 3), o == 0))
-    if sc[off] - sc[0] < 0.05:
+    if ctx.get("frame_window") or sc[off] - sc[0] < 0.05:
         off = 0                                   # keep the natural alignment unless another offset is clearly better
     al = [None] * n
     for k, r in enumerate(scan):
@@ -491,7 +523,7 @@ def stage_targeted(ctx):
     eh = int(round(ew * ctx["src_h"] / ctx["src_w"] / 2)) * 2
     # decode again with the same input options as the frames stage, so frame indices are identical
     sc = "" if (ew, eh) == (ctx["src_w"], ctx["src_h"]) else f"scale={ew}:{eh}:flags=area,"
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-nostdin", *_seg_in(ctx), "-an", "-vf", f"{sc}format=rgb24",
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-nostdin", *_video_args(ctx, f"{sc}format=rgb24"),
                           "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
     fsz, k, fmap, wanted = ew * eh * 3, 0, {}, set(allf)
     while True:
@@ -503,7 +535,9 @@ def stage_targeted(ctx):
             dst.write_bytes(b"P6 %d %d 255\n" % (ew, eh) + buf)
             fmap[k] = dst
         k += 1
-    p.wait()
+    if p.wait():
+        raise RuntimeError("targeted frame decoder failed")
+    _check_video_count(ctx, k, "targeted")
     if set(fmap) != wanted:
         raise RuntimeError(f"targeted extract missing frames {sorted(wanted - set(fmap))[:5]}")
     built = {}
@@ -628,10 +662,13 @@ def main(argv=None):
     ap.add_argument("--src", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--start", type=float, default=0.0); ap.add_argument("--duration", type=float, default=0.0)
     ap.add_argument("--width", type=int, default=320); ap.add_argument("--no-cv", action="store_true")
+    ap.add_argument("--frame-window", type=Path, help="internal exact video window for segmented analysis")
     a = ap.parse_args(argv)
     out = Path(a.out); (out / "measurements").mkdir(parents=True, exist_ok=True)
     tmp = out / "_tmp"; tmp.mkdir(exist_ok=True)
     ctx = {"src": a.src, "out": str(out), "tmp": str(tmp), "start": a.start, "duration": a.duration, "width": a.width, "no_cv": a.no_cv}
+    if a.frame_window:
+        ctx["frame_window"] = json.loads(a.frame_window.read_text())
     run = {"worker": WORKER_VERSION, "python": sys.version.split()[0], "numpy_opencv": HAVE_CV and not a.no_cv,
            "opencv_version": cv2.__version__ if HAVE_CV else None, "numpy_version": np.__version__ if HAVE_CV else None,
            "stages": {}}

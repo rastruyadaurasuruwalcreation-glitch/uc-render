@@ -1,0 +1,24 @@
+{
+ "approval_id": "ap_314c28bcdf07be1eaa34",
+ "created": "2026-12-12T15:30:20Z",
+ "manifest_hash": "dd56ec869f3257eb74870b5296d4baee4fde46beefd8c0ec0a3cfbf19be8b321",
+ "master_task_id": "m_2f49d3df2ac2b1d8df470ab2",
+ "niche_id": "mechanism-explainer",
+ "plan_id": "xp_160be46bfcfdb67bf35565d4",
+ "project_id": "watch-escapement-stageA",
+ "purpose": "production",
+ "reference_profile": "hww1949@v1",
+ "render_task_ids": [
+  "r_6ed132787c735303519777e1",
+  "r_4d2ad2295012ba5218647fa4",
+  "r_695115acd3897baf142f2c50",
+  "r_34e14a9dcd59ca281f648207",
+  "r_4c2a3b73741410d9b424fc34",
+  "r_9ebf4769034911715148fc09"
+ ],
+ "schema": "uc.execution_plan/1",
+ "tier": "final",
+ "validation_hash": "7670a6149c76d9bc91deee39f6ff3fdf753ad9dac1478232d773d2d47cafb3c7",
+ "validation_ok": true,
+ "visual_task_id": "v_76144ce57458a013be53f0e4"
+}

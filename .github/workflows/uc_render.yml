@@ -88,7 +88,9 @@ jobs:
       - name: Task-id gate (production; fails closed before rendering)
         run: |
           set -euo pipefail
-          python3 tools/gh_gate.py --config "$UC_CONFIG" --project "$UC_PROJECT" --tier final --dispatched "$UC_TASK_IDS" --mode production --plan "$UC_PLAN" --out out/task_ids.json > "$RUNNER_TEMP/ids.txt"
+          TIER=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tier"])' "$UC_PLAN")   # tier is bound by the authorized plan
+          [[ "$TIER" =~ ^[a-z0-9_]+$ ]] || { echo "bad tier"; exit 1; }; echo "UC_TIER=$TIER" >> "$GITHUB_ENV"
+          python3 tools/gh_gate.py --config "$UC_CONFIG" --project "$UC_PROJECT" --tier "$TIER" --dispatched "$UC_TASK_IDS" --mode production --plan "$UC_PLAN" --out out/task_ids.json > "$RUNNER_TEMP/ids.txt"
           cat out/task_ids.json
       - name: Render
         run: |
@@ -96,7 +98,7 @@ jobs:
           IDS=$(tail -1 "$RUNNER_TEMP/ids.txt")
           [[ "$IDS" == "$UC_TASK_IDS" ]] || { echo "gate returned other ids"; exit 1; }
           echo ", \"render_start\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
-          python3 -m uc --config "$UC_CONFIG" run-tasks "$UC_PROJECT" --tier final --task-ids "$IDS" --plan "$UC_PLAN" --workers 1 --export out/chunks/ | tee out/run_tasks.json
+          python3 -m uc --config "$UC_CONFIG" run-tasks "$UC_PROJECT" --tier "$UC_TIER" --task-ids "$IDS" --plan "$UC_PLAN" --workers 1 --export out/chunks/ | tee out/run_tasks.json
           echo ", \"render_end\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
           for c in out/chunks/*/chunk.mkv; do sha256sum "$c"; done | tee out/chunks.sha256
       - name: Finish timings
