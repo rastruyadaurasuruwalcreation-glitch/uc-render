@@ -110,6 +110,7 @@ export function makeRenderFrame(ctx, look, { t0, fps, setState, camAt, focusAt, 
           acc += texture2D(tDiffuse, vUv + v * ((fi + 0.5) / ceil(min(48., L)) - 0.5)).rgb; n += 1.; }
         gl_FragColor = vec4(acc / n, 1.); }` });
   blur.uniforms.tVel.value = velRT.texture;   // ShaderPass clones uniforms and drops render-target textures
+  if (blur.uniforms.tVel.value !== velRT.texture) throw new Error('velocity texture not bound');   // regression guard: run 48839399396
   if (VEL) composer.addPass(blur);
   function snap(tt, cam) { setState(tt); applyCam(cam, tt); scene.updateMatrixWorld(true); const m = new Map();
     scene.traverse(o => { if (o.isMesh) m.set(o, { w: o.matrixWorld.clone(), n: o.isInstancedMesh ? o.count : 0, a: o.isInstancedMesh ? o.instanceMatrix.array.slice(0, o.count * 16) : null }); });
