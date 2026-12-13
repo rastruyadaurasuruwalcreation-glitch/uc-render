@@ -13,12 +13,11 @@ from .encoders import chunk_encoder, visual_encoder, master_encoder, FINISH_IMPL
 from .manifest import ManifestError
 from . import media
 
-_REG = {}
-
 def registry(cfg):
-    if id(cfg) not in _REG:
-        _REG[id(cfg)] = Registry(cfg)
-    return _REG[id(cfg)]
+    # cached on the config object itself: an id()-keyed cache handed a dead config's registry to a new config (R08)
+    if getattr(cfg, "_uc_registry", None) is None:
+        cfg._uc_registry = Registry(cfg)
+    return cfg._uc_registry
 
 
 def select_engine(manifest, shot, tier, cfg):

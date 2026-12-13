@@ -7,7 +7,7 @@ A free, shareable video-creation system. **Hark learns** a niche from reference 
 | `core/` | The one canonical core: planner, adapters, store/cache, finishing, analyzer, schemas, capability registry, kit, tests |
 | `package/` | Sources of the Hark export package (4 skills, niche template, settings example, install check) |
 | `.github/workflows/` | `ci.yml` (tests + repo checks on every push), `package.yml` (builds and verifies the Hark package), `uc_render.yml` (authorized production renders) |
-| `docs/` | `GUIDE.md` (how it works), `SETUP.md` (fresh-account setup), `THIRD_PARTY.md`, `RECONCILIATION.md` |
+| `docs/` | `GUIDE.md` (how it works), `SETUP.md` (fresh-account setup), `THIRD_PARTY.md`, `RECONCILIATION.md`, `SANDBOX_INVENTORY.md` |
 | `AGENTS.md` | Rules for every AI working here |
 | `STATUS.md` | What is proven, what is not, what is next |
 

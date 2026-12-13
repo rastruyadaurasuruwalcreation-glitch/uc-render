@@ -6,7 +6,8 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 import { pathToFileURL } from 'node:url';
 const [scene, nm, W, H] = process.argv.slice(2);
 const pw = await import(pathToFileURL(path.join(nm, 'playwright-core', 'index.mjs')).href);
-const ROOT = path.dirname(path.resolve(scene)); const SCENE = path.basename(scene); const NM = path.resolve(nm);
+// real paths: a symlink inside an allowed folder must not reach outside it
+const ROOT = fs.realpathSync(path.dirname(path.resolve(scene))); const SCENE = path.basename(scene); const NM = fs.realpathSync(path.resolve(nm));
 // containment by path segments, not string prefix (/a/sc must not admit /a/sc2/...)
 const inside = (base, p) => { const r = path.relative(base, p); return r === '' || (!r.startsWith('..') && !path.isAbsolute(r)); };
 let dataDir = null;
@@ -17,8 +18,10 @@ const srv = http.createServer((q, r) => {
   if (u.startsWith('/node_modules/')) p = path.join(NM, u.slice('/node_modules/'.length));
   else if (dataDir && fs.existsSync(path.join(dataDir, path.basename(u))) && u.split('/').length === 2) p = path.join(dataDir, path.basename(u));
   else p = path.join(ROOT, u);
+  if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); }
+  p = fs.realpathSync(p);
   const okRoot = inside(ROOT, p) || inside(NM, p) || (dataDir && inside(dataDir, p));
-  if (!okRoot || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
+  if (!okRoot || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-store' });
   fs.createReadStream(p).pipe(r);
 });
@@ -35,11 +38,17 @@ for await (const line of rl) {
   const out = { task_id: task.task_id, ok: false, frames: [], errors: [] };
   let page;
   try {
-    dataDir = path.resolve(task.data_dir);
+    dataDir = fs.realpathSync(path.resolve(task.data_dir));
     fs.mkdirSync(task.out_dir, { recursive: true });
     const s0 = Date.now();
     page = await browser.newPage({ viewport: { width: +W, height: +H } });
     page.on('pageerror', e => out.errors.push(String(e)));
+    // only this task's own server may be reached: an undeclared external dependency fails the task (it is not fingerprinted)
+    await page.route('**/*', route => {
+      const u = route.request().url();
+      if (u.startsWith(`http://127.0.0.1:${port}/`) || u.startsWith('data:') || u.startsWith('blob:')) return route.continue();
+      out.errors.push('blocked external request: ' + u); return route.abort();
+    });
     await page.goto(`http://127.0.0.1:${port}/${SCENE}#${encodeURIComponent(JSON.stringify(task.params || {}))}`);
     await page.waitForFunction(() => window.info && window.info.ready, null, { timeout: 180000 });
     out.setup_ms = Date.now() - s0;

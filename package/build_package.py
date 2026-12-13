@@ -1,7 +1,8 @@
 """Build the Hark export package from a clean checkout (run by .github/workflows/package.yml). Stdlib only.
   python3 package/build_package.py --commit SHA [--run-id ID] --out dist
 Writes dist/uc-hark-package-v<VERSION>/ and dist/uc-hark-package-v<VERSION>.zip.
-Core schemas/registries are NOT copied: PACKAGE_MANIFEST.json pins them by path + sha256 at the core commit."""
+The core is NOT copied: PACKAGE_MANIFEST.json pins every core file (code, schemas, registries, kit, tools, tests,
+dependency locks) and the authoritative workflows by path + sha256 at the core commit. Project data paths are excluded."""
 import argparse, hashlib, json, shutil, sys, time, zipfile
 from pathlib import Path
 
@@ -10,6 +11,15 @@ SHIP = ["VERSION", "verify_install.py", "settings", "skills", "niche_template"] 
 DOCS = [("SETUP.md", REPO / "docs" / "SETUP.md"), ("THIRD_PARTY.md", REPO / "docs" / "THIRD_PARTY.md")]
 SKILLS = ["universal-creator", "uc-learning", "uc-production", "uc-coding"]
 OPTIONAL = {"recipes_index.json"}          # informational; everything else is required
+# operator project data: may differ between installs and is not part of the pinned core
+PROJECT_DATA = ("core/examples/", "core/registry_local/", "core/uc.config.render.json", "core/uc_data/", "core/uc_archive/", "core/out/")
+SKIP = {"__pycache__", "node_modules", "ms-playwright", "locallibs"}
+
+
+def core_files():
+    fs = [p for p in sorted(CORE.rglob("*")) if p.is_file() and not (SKIP & set(p.relative_to(REPO).parts))
+          and not p.relative_to(REPO).as_posix().startswith(PROJECT_DATA)]
+    return fs + sorted((REPO / ".github" / "workflows").glob("*.yml"))
 
 
 def sha(p):
@@ -41,14 +51,14 @@ def main():
     for dst, src in DOCS:
         shutil.copy2(src, d / dst)
     (d / "recipes_index.json").write_text(json.dumps(recipes_index(), indent=1) + "\n")
-    core_refs = sorted([p for p in (CORE / "schemas").iterdir() if p.is_file()] +
-                       [CORE / "registry" / f for f in ("capability_registry.json", "impl_versions.json", "analyzer_capabilities.json")])
+    core_refs = core_files()
     files = sorted(p for p in d.rglob("*") if p.is_file())
     man = {"schema": "uc.package_manifest/1", "name": "uc-hark-package", "version": ver,
            "built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "built_from": {"repository": "rastruyadaurasuruwalcreation-glitch/uc-render", "commit": a.commit, "actions_run_id": a.run_id},
            "skills": SKILLS,
-           "core": {"commit": a.commit, "note": "referenced, not copied: verify_install.py checks these files in the operator's fork",
+           "core": {"commit": a.commit, "project_data_excluded": list(PROJECT_DATA), "skip_dirs": sorted(SKIP),
+                    "note": "referenced, not copied: verify_install.py requires exactly these files (no more, no fewer) in the operator's fork",
                     "files": [{"path": p.relative_to(REPO).as_posix(), "sha256": sha(p), "size": p.stat().st_size} for p in core_refs]},
            "files": [{"path": p.relative_to(d).as_posix(), "sha256": sha(p), "size": p.stat().st_size,
                       "required": p.relative_to(d).as_posix() not in OPTIONAL} for p in files]}

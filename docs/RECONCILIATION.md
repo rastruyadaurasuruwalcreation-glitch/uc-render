@@ -26,6 +26,13 @@ and two deployment copies in this repository at `00e426f5`: `uc_prod/` and `uc_c
 | sandbox `tools/asr_words.py` | - | - | Not moved: whisper.cpp with a local model; replaced later by faster-whisper (docs/THIRD_PARTY.md) |
 
 ## Changes made while reconciling (each with a regression test, see STATUS.md)
-- `tools/gh_render_run.py`: never uploads core code; may only add/update `core/examples/`, `core/registry_local/`, `core/uc.config.render.json` and `uc_render.yml`. A differing local core cannot overwrite the repository.
-- `templates/github_render_workflow.yml` (and `.github/workflows/uc_render.yml`): paths `uc_prod/` -> `core/`, config `uc.config.render.json`. Batch cap unchanged (4).
+- `tools/gh_render_run.py`: never uploads core code or workflows; may only add/update `core/examples/`, `core/registry_local/`, `core/uc.config.render.json`. It uploads each scene's whole folder (all of it is fingerprinted). A differing local core or workflow cannot overwrite the repository.
+- `templates/github_render_workflow.yml` (and `.github/workflows/uc_render.yml`, the authoritative copy): paths `uc_prod/` -> `core/`, config `uc.config.render.json`. Batch cap unchanged (4).
 - R01-R06 fixes: capability limits, cost-based auto engine choice, scene-folder fingerprint (threejs 1.2.0), contained paths, lock file synced, native proxy + frame size check.
+
+## Checker corrections (ChatGPT audit of 65d4a372, 13 Dec 2026)
+- Install check: full executable core + workflows pinned and required; GitHub readiness authenticated and separate from package integrity.
+- threejs 1.3.0: real-path containment (symlinks), external browser requests blocked and fail the task.
+- Render upload can no longer write workflows; declared original project assets pass the repo check.
+- Planner registry cache keyed by object id handed stale registries to new configs (found while testing; R08).
+- GUIDE: reference-first rule; implemented vs planned QC separated.

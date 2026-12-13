@@ -31,13 +31,21 @@ jobs:
         with: {name: "${{ needs.build.outputs.name }}", path: fresh}
       - uses: actions/checkout@v4
         with: {path: fork}
-      - name: Install check (fresh context)
+      - name: Install check (fresh context, NO GitHub credentials -> package ok but must NOT report ready)
         run: |
-          set -euo pipefail
+          set -uo pipefail
           cd fresh && unzip -q "${{ needs.build.outputs.name }}.zip" && cd ..
-          python3 "fresh/${{ needs.build.outputs.name }}/verify_install.py" --package-dir "fresh/${{ needs.build.outputs.name }}" --repo-dir fork --report install_report.json
-      - name: Tamper test (delete one file, change another; the check must name both and stop)
-        run: python3 fork/package/tamper_test.py "fresh/${{ needs.build.outputs.name }}" --report tamper_report.json
+          python3 "fresh/${{ needs.build.outputs.name }}/verify_install.py" --package-dir "fresh/${{ needs.build.outputs.name }}" --repo-dir fork --repo "$GITHUB_REPOSITORY" --report install_report.json
+          code=$?; echo "verify exit code: $code"
+          python3 - "$code" <<'PY'
+          import json, sys
+          r = json.load(open("install_report.json")); g = r["stages"]["github"]
+          ok = sys.argv[1] == "3" and r["package_ok"] and not r["ready"] and g["authenticated"] is False
+          print(json.dumps({"package_ok": r["package_ok"], "ready": r["ready"], "github": g, "expected": "exit 3, not ready", "pass": ok}))
+          sys.exit(0 if ok else 1)
+          PY
+      - name: Tamper tests (package: delete one file + change another; core: change plan.py + add a file; each must be named and stop)
+        run: python3 fork/package/tamper_test.py "fresh/${{ needs.build.outputs.name }}" --repo-dir fork --report tamper_report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: "install-check-reports", path: "*_report.json", retention-days: 90}

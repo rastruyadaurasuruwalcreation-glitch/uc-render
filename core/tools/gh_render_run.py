@@ -4,8 +4,8 @@
            plan) into OUT/repo/core/examples/<project>/ (core code itself is NEVER uploaded from here), scan the upload set (private markers, tokens, media other than declared
            original assets), balance the plan's render tasks over <= 4 batches (by a per-task cost estimate) and
            write OUT/dispatch.json.
-  start    push (adds/updates only core/examples/, core/registry_local/, core/uc.config.render.json and
-           .github/workflows/uc_render.yml), dispatch the matrix. The repository's core/ is the only core.
+  start    push (adds/updates only core/examples/, core/registry_local/ and core/uc.config.render.json), dispatch the
+           repository's own uc_render.yml. The repository's core/ and workflows are never written from here.
   finish   poll the run, record per-job timings (queue/setup/ffmpeg/npm/browser/gate/render/upload), download every
            batch artifact, verify chunk sha256 + decode, and `uc collect` them into the local store.
 
@@ -25,7 +25,7 @@ from github_compat_run import API, CompatError, push, _ts  # noqa: E402
 PREFIX, WF = "core", "uc_render.yml"
 # one truth: the core is never copied from this machine. Only these repo paths may be added/updated by a render push;
 # if the local core differs from the repo, nothing it would need is uploaded and the remote run uses the repo core.
-OWN = (f"{PREFIX}/examples/", f"{PREFIX}/registry_local/", f"{PREFIX}/uc.config.render.json", f".github/workflows/{WF}")
+OWN = (f"{PREFIX}/examples/", f"{PREFIX}/registry_local/", f"{PREFIX}/uc.config.render.json")
 FORBID = [b"uc_os_local", b"552a0027", b"/workspace", b"ghp_", b"github_pat_", b"gho_", b"ghs_", b"ref-segment-a/v", b"REQUIREMENTS_AND_HARDEST", b"hardest-scene"]
 MEDIA = {".mp4", ".mkv", ".mov", ".webm", ".png", ".jpg", ".jpeg", ".gif", ".wav", ".mp3", ".flac", ".m4a", ".aac", ".ogg", ".webp", ".exr", ".hdr"}
 
@@ -40,7 +40,11 @@ def prepare(a):
     if not re.fullmatch(r"[a-z0-9_-]+", name):     # the workflow's input regex would reject it after dispatch (run 48991912171)
         raise CompatError(f"project_id {name!r} must match [a-z0-9_-]+ for the render workflow")
     dst = root / "examples" / name; dst.mkdir(parents=True)
-    keep = ["project.json"] + [m["engines"][e]["scene"] for e in m["engines"] if "scene" in m["engines"][e]]
+    keep = ["project.json"]
+    for e in m["engines"].values():          # the whole scene folder: it is all fingerprinted (threejs >= 1.2.0)
+        if "scene" in e and not e["scene"].startswith("root:"):
+            sd = (pd / e["scene"]).parent
+            keep += [p.relative_to(pd).as_posix() for p in sorted(sd.rglob("*")) if p.is_file() and "__pycache__" not in p.parts]
     for s in m["shots"]:
         keep += [v for k, v in s.get("data", {}).items() if k in ("timeline", "params")]
     used = {a for sh in m["shots"] for a in sh.get("assets", [])}      # render workers get only render inputs:
@@ -57,8 +61,6 @@ def prepare(a):
         regs.append(f"registry_local/{Path(r).name}")
     cfg["capability_registries"] = regs
     (root / "uc.config.render.json").write_text(json.dumps(cfg, indent=1))
-    (repo / ".github" / "workflows").mkdir(parents=True)
-    shutil.copy2(UC / "templates" / "github_render_workflow.yml", repo / ".github" / "workflows" / WF)
     # upload-set scan
     allowed_media = {str(dst / x["path"]) for x in m.get("assets", []) if x["id"] in used}
     files = sorted(p for p in repo.rglob("*") if p.is_file())

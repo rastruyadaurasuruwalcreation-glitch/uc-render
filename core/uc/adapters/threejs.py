@@ -9,7 +9,7 @@ from ..util import sha256_text, hash_obj, kill_tree, tree_sha
 
 class ThreeJSAdapter(EngineAdapter):
     name = "threejs"
-    version = "1.2.0"   # 1.2.0: scene-folder fingerprint, contained file server, native proxy (opt-in), frame size check
+    version = "1.3.0"   # 1.3.0: real-path containment, external requests blocked; 1.2.0: scene-folder fingerprint, native proxy, frame size check
     engine_capabilities = frozenset({"webgl3d", "pbr_materials", "instancing", "postfx_bloom_dof",
                               "subframe_motion_blur", "cpu_only"})
     temporal = False  # stateless per frame: frame i depends only on timeline[i]
