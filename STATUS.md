@@ -1,4 +1,4 @@
-# STATUS (13 Dec 2026, Step 1 complete)
+# STATUS (13 Dec 2026, Step 1 + checker corrections)
 
 ## Proven (with evidence)
 | Claim | Evidence |
@@ -10,17 +10,31 @@
 | Install check in a fresh runner passes; tamper test names both files and stops | same run, job install-check: all stages pass at the pinned commit; tamper: missing `skills/uc-learning/SKILL.md`, changed `settings/uc.settings.example.json`, exit 2, stopped at integrity |
 | No side channels active | only `ci.yml`, `package.yml`, `uc_render.yml` in `.github/workflows/`; everything else frozen on `archive/2026-12-13-pre-consolidation` (workflows moved out of `.github/`) |
 
-## Regression tests (R01-R06, `core/tests/regression_tests.py`)
+## Checker corrections (ChatGPT audit of 65d4a372, 13 Dec 2026)
+| Claim | Evidence |
+|---|---|
+| New tests fail on the audited core | CI run 49125261960 (branch `step1b/tests-first`, a4394e6c): 59/63, failing exactly R03 (external request allowed), R04 (symlink HTTP 200/200), R07 (workflow in upload set), R08 (5/40 wrong registries) |
+| Corrections make the suite green from a clean checkout | CI run 49125673092 (commit 6d881ee9): 63/63, repo checks clean (158 files) |
+| Install check pins the whole executable core | package run 49125673149: 133 core files + 3 workflows pinned by sha256; core tamper (change `core/uc/plan.py`, add `core/uc/extra.py`) stops at `core` naming both |
+| No credentials cannot report readiness | same run: package_ok true, ready false, GET /user 401, exit 3 |
+| An authorised connection reports readiness | Hark run of that artifact against this repo with the owner's connection: package_ok true, ready true, push true, 3 workflows active (Actions-permissions endpoint 403 for the fine-grained token, so Actions is inferred from active workflows) |
+
+## Regression tests (R01-R08, `core/tests/regression_tests.py`)
 - R01 capability limits: evidence can carry `limits`; a shot outside them, or with undeclared motion/features, is refused (the velocity-blur-on-fast-rotation failure of 12 Dec).
 - R02 auto engine: lowest measured `s_per_frame` wins; unmeasured after, manifest order on ties.
 - R03 fingerprint: a scene's whole folder is hashed (imported modules, assets); scenes must live in their own folder. threejs adapter 1.2.0; its 3 package evidence records re-keyed to 1.2.0 and re-demonstrated by T01/A05 in run 49115436486.
 - R04 paths: absolute, `../` and root-escaping manifest paths refused; renderer file server uses segment containment; relative node_modules path works.
 - R05 lock: `tools.lock.json` equals package.json, package-lock, ffmpeg pin, analyzer requirements and `uc.__version__`.
 - R06 proxy: `proxy_native` scenes render proxy tiers at proxy size; every frame's PNG size is checked.
+- R03/R04 extended (threejs 1.3.0): symlinked file/folder pointing outside the scene folder -> 404; any request outside the task's own server is blocked and fails the task.
+- R07 upload: a render upload writes only project paths (never core, never workflows); a declared original project asset passes the repo check, undeclared media and references fail.
+- R08 registry: the planner cached registries by object id; CPython reuses ids, so a new config could get a dead config's evidence. Now cached on the config object.
 
 ## UNKNOWN / UNVERIFIED
-- Second-AI check of this change: not done yet (ChatGPT is the checker).
-- Install in a different person's fresh Hark + GitHub account: not done (CI fresh runner only; connection stage needs their token).
+- Second-AI check of the corrections: not done yet (ChatGPT is the checker).
+- Install in a different person's fresh Hark + GitHub account: not done (fresh runner + the owner's own account only).
+- Black/frozen-frame detection, loudness check against target, caption sync check: planned, not built (docs/GUIDE.md).
+- Files in the private/working sandbox folders were classified by folder, not file by file (docs/SANDBOX_INVENTORY.md).
 - Native proxy on real production scenes: only the fixture is tested; existing scenes must opt in with `proxy_native`.
 - Old project manifests whose scene sits in the project folder now fail closed until the scene moves to its own folder.
 - Cost-based auto choice depends on `s_per_frame` evidence; the package registry has none yet, so manifest order still decides.
