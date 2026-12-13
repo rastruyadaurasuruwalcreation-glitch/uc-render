@@ -1,0 +1,142 @@
+{
+ "schema": "uc.capabilities/2",
+ "phase": "B2 (review fixes, bounded long-reference + semantic layers, GitHub runner ready) on the frozen A.1 core",
+ "version": "0.4.0-phaseB2",
+ "date": "2026-12-10",
+ "evidence_levels": {
+  "measured": "exercised by an automated test in this version (test id given); see docs/test_results.json",
+  "observed": "seen working in a run but not asserted by a test",
+  "inferred": "implemented; follows from code but not exercised end-to-end",
+  "unknown": "not verified"
+ },
+ "machine_registry": "registry/capability_registry.json is the authoritative evidence registry used for eligibility. This file is the human summary.",
+ "engine_capabilities_vs_demonstrated": {
+  "rule": "Eligibility for mandatory capabilities uses DEMONSTRATED capabilities only: evidence records matching adapter + adapter version + scene/recipe (+ scene sha256 when pinned). engine_capabilities are theoretical and never satisfy a requirement.",
+  "threejs": {
+   "adapter_version": "1.1.0",
+   "engine_capabilities_theoretical": [
+    "webgl3d",
+    "pbr_materials",
+    "instancing",
+    "postfx_bloom_dof",
+    "subframe_motion_blur",
+    "cpu_only"
+   ],
+   "demonstrated": {
+    "fixture:orbit": {
+     "webgl3d": "measured (T01)",
+     "cpu_only": "measured (T01, SwiftShader)",
+     "camera_motion": "measured (A05: analyzer measures non-static camera in both orbit shots of the engine's own render)"
+    }
+   },
+   "historical_not_carried_forward": "REC01 S2 benchmark ran on adapter 1.0.0 (v0.1.0). Not re-run (instruction); its evidence does not count for 1.1.0."
+  },
+  "ffcard": {
+   "adapter_version": "1.1.0",
+   "engine_capabilities_theoretical": [
+    "title_card",
+    "any_resolution",
+    "cpu_only"
+   ],
+   "demonstrated": {
+    "ffcard:flat_color": {
+     "title_card": "measured (T01)",
+     "cpu_only": "measured (T01)",
+     "any_resolution": "measured (T01 640x360, T16 320x180)"
+    }
+   },
+   "note": "flat colour card only, no text; extensibility/infrastructure adapter, not a creative capability"
+  },
+  "plugins": "count only with a machine-local evidence record (config capability_registries) - measured (T08)"
+ },
+ "core": {
+  "manifest_contract_v1_1": "measured (all tests; T36 refuses v1 / missing niche or profile)",
+  "result_record_v1_1": "measured (T22 schema-validated by collector)",
+  "per_stage_dependency_keys": "measured (T05 captions, T06 camera)",
+  "task_ids_machine_independent": "measured (T24: two config roots, project paths, scene copies, host names, CRLF scene) - same machine/tool versions only",
+  "encoder_finishing_adapter_impl_versions_in_keys": "measured (T24, T37 guard)",
+  "final_tier_must_equal_authorized_spec": "measured (T14 scale/frame_step/fps/width refused)",
+  "output_probe_before_publish": "measured (T14, T19; every chunk/visual/master probed: dims, fps, decoded frames, duration, streams)",
+  "audio_policy_no_shortest": "measured (T16 shorter, T17 longer, T18 missing; audit_regression port)",
+  "capability_spoof_refusal": "measured (T15)",
+  "temporal_adapter_refusal": "measured (T25)",
+  "archive_restore_before_missing_or_corrupt": "measured (T20 archive-only, T21 corrupt archive quarantined)",
+  "collector_integrity_quarantine": "measured (T22, 8 rejection cases + valid import)",
+  "run_tasks_unknown_id_nonzero": "measured (T23)",
+  "per_task_timeout_process_tree_kill": "measured (T26, node + browser tree, 0 survivors) - Linux; Windows taskkill path inferred",
+  "free_disk_reserve_without_budget": "measured (T29)",
+  "project_run_lock": "measured (T27 live lock refused, stale lock taken over, simultaneous runs)",
+  "duplicate_mismatch_flagged_blocks_complete": "measured (T28, T10)",
+  "workflow_inputs_not_interpolated": "measured statically (T30); workflow never executed",
+  "logical_task_vs_attempt_ids": "measured (T10)",
+  "crash_recovery_idempotent_rerun": "measured (T03 SIGKILL; stale lock handled)",
+  "corruption_detection_and_quarantine": "measured (T04)",
+  "project_isolation_concurrent": "measured (T07)",
+  "proxy_tier_actual_settings_recorded": "measured (T13)",
+  "storage_budget_refusal": "measured (T11)",
+  "durable_archive_by_recompute_cost": "measured (T12)",
+  "cut_aware_seam_check": "measured (T01)",
+  "zero_agent_turn_rerender": "measured (T02)",
+  "deterministic_rerender_same_machine": "measured (T02)",
+  "auto_chunking_from_calibration": "inferred for v0.2.0 (measured on v0.1.0 REC01 benchmark; not re-run)",
+  "temporal_finishing_after_assembly": "inferred (filters run on the assembled sequence; T19 uses a trim filter only)",
+  "deterministic_across_machines": "unknown",
+  "github_backend_prepare": "inferred (matrix + fail-closed template written; never triggered)",
+  "github_collect_import": "measured locally (T22 with run-tasks --export artifacts); no real GitHub artifact",
+  "windows_laptop_execution": "unknown"
+ },
+ "knowledge_scopes_phase_b_minimal": {
+  "five_scopes_layout_and_schemas": "measured (T31-T36)",
+  "cross_niche_read_refused": "measured (T31)",
+  "profiles_never_auto_merged": "measured (T32; explicit user_combination keeps provenance)",
+  "profile_versions_immutable": "measured (T33: overwrite refused, tamper detected, read-only)",
+  "promotion_style_rejected": "measured (T34)",
+  "promotion_evidenced_technical_accepted": "measured (T35)",
+  "project_requires_niche_and_profile": "measured (T36)",
+  "reference_analysis": "not implemented: schema only, no analyzer; no real reference analyzed"
+ },
+ "timing_drivers": {
+  "fixed": "measured",
+  "narration": "reserved",
+  "music": "reserved",
+  "event": "reserved",
+  "visual": "reserved"
+ },
+ "not_capabilities": [
+  "premium or approved creative output",
+  "reference understanding or reproduction",
+  "long-form production",
+  "narration/TTS",
+  "audio mixing beyond muxing one file under an explicit policy",
+  "multilingual",
+  "remote execution (GitHub template is fail-closed and never run)"
+ ],
+ "phase_b": {
+  "production_mode_mandatory_requirements": "measured (B01 synthetic profile; A04 analyzer profile: ffcard-only refused, threejs fixture:orbit accepted, unmapped/unmet/unsatisfiable blocking)",
+  "fixture_mode_unchanged": "measured (B01, original T01-T37 unchanged in fixture mode)",
+  "promotion_evidence_verified_against_records": "measured (B02: 11 refusal cases incl. the ChatGPT repro, positive control promoted; T35)",
+  "user_decision_records": "measured (B01 creative acceptance needs --user-decision; B02 forged/edited/other-subject approvals refused)",
+  "profile_validation_b3": "measured (B03: 14 invalid cases + artifact sha / missing dir / probed-duration checks; tampered artifact refused on load)",
+  "reference_analyzer": "measured on a synthetic ground-truth clip (A01, A02 stdlib fallback, A03 bounds/privacy/immutability, A05 engine render); per-measurement status in registry/analyzer_capabilities.json",
+  "analyzer_semantics": "unknown by design unless annotated (observed with frame pointers, or inferred)",
+  "packaged_example_profile": "measured (A06 loads with checksums; no private markers)"
+ },
+ "phase_b2": {
+  "creative_acceptance_bound_to_verified_master": "measured (P01)",
+  "production_dispatch_needs_authorized_execution_plan": "measured (P02: run, run-tasks local/remote, github-prepare)",
+  "waiver_bound_to_requirement_content_profile_version_project": "measured (P03)",
+  "keep_staging_never_deletes": "measured (P04)",
+  "evidence_must_name_adapter_recipe_capability": "measured (P05, B02, T35)",
+  "project_purpose": "measured (P05, P01)",
+  "segment_analysis_cached_resumable": "measured (S01, S02; synthetic 12 s clip only)",
+  "semantic_slot_file_validation": "measured (S03); the observations themselves are a person/agent judgement",
+  "github_compat_runner": "measured against a local fake API only (G01); never run on GitHub",
+  "defined_not_demonstrated": [
+   "keyframed_rigid_object_motion",
+   "rigid_fracture_split",
+   "emissive_glow",
+   "animated_overlay_ui"
+  ],
+  "note": "engine eligibility is not proof of scene quality or of reproducing a reference camera move"
+ }
+}

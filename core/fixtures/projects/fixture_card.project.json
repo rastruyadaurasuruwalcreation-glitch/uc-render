@@ -1,0 +1,77 @@
+{
+ "schema": "uc.manifest/1.1",
+ "project_id": "fixture-card",
+ "niche_id": "synthetic-test",
+ "reference_profile": "synthetic-ref@v1",
+ "output": {
+  "width": 320,
+  "height": 180,
+  "fps": 30
+ },
+ "timing": {
+  "driver": "fixed"
+ },
+ "visual_spec": {
+  "note": "SYNTHETIC infrastructure fixture: flat colour cards, no creative content"
+ },
+ "engines": {
+  "card": {
+   "adapter": "ffcard"
+  }
+ },
+ "tiers": {
+  "final": {
+   "frame_step": 1,
+   "scale": 1.0
+  },
+  "proxy": {
+   "frame_step": 2,
+   "scale": 0.5
+  }
+ },
+ "chunking": {
+  "mode": "fixed",
+  "frames": 30
+ },
+ "shots": [
+  {
+   "id": "C1",
+   "engine": "auto",
+   "frames": [
+    0,
+    29
+   ],
+   "requires": [
+    "title_card"
+   ],
+   "card": {
+    "color": "0x203040"
+   }
+  },
+  {
+   "id": "C2",
+   "engine": "card",
+   "frames": [
+    30,
+    59
+   ],
+   "requires": [
+    "title_card"
+   ],
+   "card": {
+    "color": "0x402030"
+   }
+  }
+ ],
+ "finishing": {
+  "temporal_filters": [],
+  "filters": []
+ },
+ "captions": null,
+ "audio": null,
+ "delivery": {
+  "crf": 18,
+  "preset": "veryfast"
+ },
+ "assets": []
+}

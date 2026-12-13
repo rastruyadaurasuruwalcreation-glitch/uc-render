@@ -1,0 +1,43 @@
+# Builds the Hark export package from a clean checkout, then verifies it on a FRESH runner that has only the package zip
+# and a checkout of the pinned commit (as an operator's fork would be), plus the tamper test. No secrets are used.
+name: package
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      name: ${{ steps.b.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build package
+        id: b
+        run: |
+          set -euo pipefail
+          python3 package/build_package.py --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --out dist | tee dist_summary.json
+          echo "name=uc-hark-package-v$(cat package/VERSION)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with: {name: "${{ steps.b.outputs.name }}", path: "dist/${{ steps.b.outputs.name }}.zip", retention-days: 90, if-no-files-found: error}
+  install-check:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: "${{ needs.build.outputs.name }}", path: fresh}
+      - uses: actions/checkout@v4
+        with: {path: fork}
+      - name: Install check (fresh context)
+        run: |
+          set -euo pipefail
+          cd fresh && unzip -q "${{ needs.build.outputs.name }}.zip" && cd ..
+          python3 "fresh/${{ needs.build.outputs.name }}/verify_install.py" --package-dir "fresh/${{ needs.build.outputs.name }}" --repo-dir fork --report install_report.json
+      - name: Tamper test (delete one file, change another; the check must name both and stop)
+        run: python3 fork/package/tamper_test.py "fresh/${{ needs.build.outputs.name }}" --report tamper_report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "install-check-reports", path: "*_report.json", retention-days: 90}

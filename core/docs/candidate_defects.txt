@@ -1,0 +1,14 @@
+D1_ffmpeg_build_banner_in_task_keys          candidate FAIL  4/4 task ids changed with ffmpeg build banner
+D1_ffmpeg_build_banner_in_task_keys          hark      PASS  0/4 task ids changed with ffmpeg build banner
+D2_source_file_bytes_in_task_keys            candidate FAIL  4/4 task ids changed by CRLF checkout of the code
+D2_source_file_bytes_in_task_keys            hark      PASS  0/4 task ids changed by CRLF checkout of the code
+{
+ "D1_ffmpeg_build_banner_in_task_keys": {
+  "candidate_defect_reproduced": true,
+  "hark_ok": true
+ },
+ "D2_source_file_bytes_in_task_keys": {
+  "candidate_defect_reproduced": true,
+  "hark_ok": true
+ }
+}

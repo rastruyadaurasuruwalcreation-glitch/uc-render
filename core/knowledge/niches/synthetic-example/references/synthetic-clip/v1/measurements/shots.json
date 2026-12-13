@@ -1,0 +1,63 @@
+{
+ "black_runs": [],
+ "candidates": [
+  {
+   "confirmed": true,
+   "confirmed_by": [
+    "both_detectors",
+    "histogram",
+    "scdet_strong",
+    "ydif_ratio"
+   ],
+   "frame": 60,
+   "hist_chi2": 1.0,
+   "reason": "scdet+local_ydif",
+   "scd": 33.16,
+   "score": 128.39,
+   "ydif": 86.55,
+   "ydif_threshold": 3.59
+  }
+ ],
+ "content_fps": 29.61,
+ "cut_kind_method": "ported from kelano86/reverse-video (MIT) measure.py: span of high-difference frames >= 3 -> transition; else affine ECC (inits 1, 1.12, 1.25, 1/1.12, 1/1.25) between the frames either side on 96x54 thumbnails: cc >= 0.78 -> punch (zoom >= 6%) or jump (same setup), else new shot; content fps = fps x (1 - repeated frames / moving frames)",
+ "cut_kinds": {
+  "60": {
+   "ecc_cc": null,
+   "kind": "new",
+   "span_frames": 1,
+   "zoom": null
+  }
+ },
+ "cuts": [
+  60
+ ],
+ "flash_frames": [],
+ "frames": 105,
+ "known_misses": [
+  "same-setup / dark-on-dark cuts without a registration break (stdlib path: no registration check)",
+  "dissolves and wipes (not detected)"
+ ],
+ "method": "adaptive local YDIF spike + scdet peak (port of v0.6.2 cut_events.detect_candidates), confirmed by both detectors agreeing, RGB 4x4x4 histogram chi2 >= 0.25, scdet >= 20, YDIF >= 3x its adaptive threshold, or (OpenCV path) a registration break: the similarity-camera fit across the pair fails or keeps < 25% of the neighbouring inliers (v0.6.2 cut_indep idea); black runs: mean luma < 18 for >= 3 frames",
+ "needs": "stdlib",
+ "scan_alignment_offset": 0,
+ "scan_rows": 105,
+ "shots": [
+  {
+   "cut_in": "start",
+   "frame_end": 59,
+   "frame_start": 0,
+   "id": "S01",
+   "t_end_s": 2.0,
+   "t_start_s": 0.0
+  },
+  {
+   "cut_in": "new",
+   "frame_end": 104,
+   "frame_start": 60,
+   "id": "S02",
+   "t_end_s": 3.5,
+   "t_start_s": 2.0
+  }
+ ],
+ "stage": "shots"
+}

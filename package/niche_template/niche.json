@@ -1,0 +1,7 @@
+{
+ "schema": "uc.niche/1",
+ "niche_id": "<niche_id>",
+ "title": "<what this niche is>",
+ "created": "<YYYY-MM-DD>",
+ "description": "Private niche folder (keep out of the public repository). Validated against core/schemas/niche.v1.schema.json of the pinned core."
+}

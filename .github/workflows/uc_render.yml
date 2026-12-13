@@ -1,5 +1,5 @@
 # Universal Creator OS - PRODUCTION render workflow (v0.4.1). Installed as .github/workflows/uc_render.yml with the code
-# under uc_prod/ (nothing else in the repository is touched), only after the user's written authorization.
+# under core/examples/ (the repository's core/ is the only core; nothing else is touched), only after the user's written authorization.
 # One matrix job per batch of render task ids (max 4 parallel standard runners). Each job: pinned ffmpeg (sha256-verified,
 # cached), npm + Playwright caches, then the FAIL-CLOSED task-id gate (remote plan ids must contain every dispatched id and
 # equal the authorized execution plan's ids) BEFORE anything renders; then one initialized worker renders the batch.
@@ -12,14 +12,14 @@ on:
     inputs:
       matrix: {description: 'JSON {"include":[{"batch":0,"task_ids":"r_..,r_.."}]}', required: true}
       run_tag: {description: "unique hex tag", required: true}
-      project: {description: "manifest path under uc_prod/", required: true}
-      plan: {description: "authorized execution plan path under uc_prod/", required: true}
+      project: {description: "manifest path under core/", required: true}
+      plan: {description: "authorized execution plan path under core/", required: true}
 permissions:
   contents: read
 defaults:
   run:
     shell: bash
-    working-directory: uc_prod
+    working-directory: core
 jobs:
   render:
     runs-on: ubuntu-24.04
@@ -34,7 +34,7 @@ jobs:
       UC_RUN_TAG: ${{ inputs.run_tag }}
       UC_PROJECT: ${{ inputs.project }}
       UC_PLAN: ${{ inputs.plan }}
-      UC_CONFIG: uc.config.github.json
+      UC_CONFIG: uc.config.render.json
     steps:
       - name: t_start
         working-directory: .
@@ -51,10 +51,10 @@ jobs:
           [[ "$UC_PLAN" =~ ^examples/[a-z0-9_-]+/execution_plan\.json$ ]] || { echo "bad plan path"; exit 1; }
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: {node-version: 22, cache: npm, cache-dependency-path: uc_prod/engine_env/package-lock.json}
+        with: {node-version: 22, cache: npm, cache-dependency-path: core/engine_env/package-lock.json}
       - name: Cache pinned ffmpeg
         uses: actions/cache@v4
-        with: {path: ~/uc-ffmpeg, key: "ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_prod/engine_env/ffmpeg_pin.json') }}"}
+        with: {path: ~/uc-ffmpeg, key: "ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('core/engine_env/ffmpeg_pin.json') }}"}
       - name: Install ffmpeg
         run: |
           set -euo pipefail
@@ -71,7 +71,7 @@ jobs:
           echo ", \"npm_ci_end\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
       - name: Cache Playwright browsers
         uses: actions/cache@v4
-        with: {path: uc_prod/engine_env/ms-playwright, key: "pw-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uc_prod/engine_env/package-lock.json') }}-hs-ffmpeg"}
+        with: {path: core/engine_env/ms-playwright, key: "pw-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('core/engine_env/package-lock.json') }}-hs-ffmpeg"}
       - name: Install headless Chromium
         run: |
           set -euo pipefail
@@ -110,4 +110,4 @@ jobs:
           cat out/timings.json
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: "uc-render-${{ inputs.run_tag }}-b${{ matrix.batch }}", path: uc_prod/out/, retention-days: 3, if-no-files-found: error}
+        with: {name: "uc-render-${{ inputs.run_tag }}-b${{ matrix.batch }}", path: core/out/, retention-days: 3, if-no-files-found: error}

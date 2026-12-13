@@ -1,0 +1,15 @@
+{
+ "schema": "uc.style_profile/0",
+ "niche_id": "<niche_id>",
+ "status": "empty",
+ "labels": "every value carries evidence_level: measured|observed|inferred|unknown",
+ "shot_length_s": {},
+ "palette": [],
+ "loudness_lufs": null,
+ "words_per_minute": null,
+ "camera_moves": {},
+ "captions": {},
+ "typography": {},
+ "visual_form": {},
+ "sources": []
+}

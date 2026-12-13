@@ -1,0 +1,35 @@
+{
+ "available": true,
+ "loudness": {
+  "integrated_lufs": -34.2,
+  "lra_lu": 1.2,
+  "true_peak_dbfs": -29.4
+ },
+ "method": "ffmpeg ebur128 (peak=true) + silencedetect(-45 dB, 0.25 s); mono 8 kHz RMS envelope (20 ms) with onset = rise > 9 dB over the 0.5 s median and > 4 dB frame-to-frame",
+ "needs": "stdlib+ffmpeg (+numpy spectral)",
+ "onset_rate_per_s": 0.0,
+ "onsets_s": [],
+ "rms_envelope_db_20ms_summary": {
+  "p10": -120.0,
+  "p50": -33.2,
+  "p90": -33.0
+ },
+ "silences_s": [
+  [
+   2.0,
+   3.5
+  ]
+ ],
+ "spectral": {
+  "dominant_hz_per_0_5s": [
+   440.0,
+   440.0,
+   440.0,
+   440.0
+  ],
+  "envelope_modulation_2_8hz_fraction": 0.328,
+  "mean_spectral_flatness": 0.0101,
+  "method": "numpy rfft, Hann 0.5 s windows on the 8 kHz mono mix (frequencies above 4 kHz are not seen); envelope modulation spectrum of the 20 ms RMS envelope"
+ },
+ "stage": "audio"
+}

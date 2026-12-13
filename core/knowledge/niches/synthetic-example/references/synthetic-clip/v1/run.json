@@ -1,0 +1,46 @@
+{
+ "numpy_opencv": true,
+ "numpy_version": "2.5.5",
+ "opencv_version": "5.1.0",
+ "peak_rss_mb": {
+  "largest_child_ffmpeg": 48.0,
+  "worker": 48.0
+ },
+ "python": "3.12.16",
+ "stages": {
+  "audio": {
+   "rss_self_mb": 48.0,
+   "wall_s": 0.171
+  },
+  "camera": {
+   "rss_self_mb": 46.4,
+   "wall_s": 0.004
+  },
+  "frames": {
+   "rss_self_mb": 46.4,
+   "wall_s": 0.617
+  },
+  "look": {
+   "rss_self_mb": 46.4,
+   "wall_s": 0.025
+  },
+  "probe": {
+   "rss_self_mb": 32.6,
+   "wall_s": 0.076
+  },
+  "scan": {
+   "rss_self_mb": 33.1,
+   "wall_s": 0.151
+  },
+  "shots": {
+   "rss_self_mb": 46.4,
+   "wall_s": 0.005
+  },
+  "targeted": {
+   "rss_self_mb": 48.0,
+   "wall_s": 0.647
+  }
+ },
+ "wall_s": 1.697,
+ "worker": "uc.analyze.worker/1.0.0"
+}

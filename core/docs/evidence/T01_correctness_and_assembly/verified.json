@@ -1,0 +1,11 @@
+{
+ "attempt_id": "20261210T112243-4ab123e7",
+ "bytes": 178859,
+ "content_hash": "8c0e6a415aeb35f2d01dd5f71e3bf642695ad5e37b8a82dce1ba9628fa2af645",
+ "file": "output.mp4",
+ "frames": 135,
+ "schema": "uc.result/1.1",
+ "sha256": "0a16a893b76c8651288ac887e6a91770238925f6150b1c9e664db8fea080eb05",
+ "task_id": "m_117ccbf8db82e93596fa46ce",
+ "verified_at": "2026-12-10T11:22:46Z"
+}

@@ -1,0 +1,25 @@
+{
+ "_note": "Copy to your private folder as uc.settings.json and fill in. Contains NO secrets: the GitHub token is saved only through Hark's secure form.",
+ "repository": "<your-github-user>/uc-render",
+ "branch": "main",
+ "niches": [
+  "<niche_id>"
+ ],
+ "private_root": "<private folder for references and niche learning>",
+ "output": {
+  "width": 1920,
+  "height": 1080,
+  "fps": 30
+ },
+ "audio": {
+  "loudness_lufs": -16,
+  "true_peak_dbtp": -1.5
+ },
+ "narration_voice": "en-US-AndrewMultilingualNeural",
+ "narration_voice_note": "check commercial-use rights before monetised publication",
+ "render": {
+  "max_parallel_jobs": 4,
+  "tier_for_review": "proxy"
+ },
+ "free_only": true
+}

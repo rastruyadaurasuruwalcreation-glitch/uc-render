@@ -1,0 +1,16 @@
+test_archive_recovery (__main__.Audit.test_archive_recovery) ... ok
+test_caption_invalidation (__main__.Audit.test_caption_invalidation) ... ok
+test_collector (__main__.Audit.test_collector) ... ok
+test_disk_budget (__main__.Audit.test_disk_budget) ... ok
+test_final_downgrade (__main__.Audit.test_final_downgrade) ... ok
+test_long_audio_policy (__main__.Audit.test_long_audio_policy) ... ok
+test_required_audio (__main__.Audit.test_required_audio) ... ok
+test_short_audio (__main__.Audit.test_short_audio) ... ok
+test_spoof (__main__.Audit.test_spoof) ... ok
+test_unknown_tasks (__main__.Audit.test_unknown_tasks) ... ok
+test_wrong_output (__main__.Audit.test_wrong_output) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 7.665s
+
+OK

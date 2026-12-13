@@ -1,0 +1,175 @@
+{
+ "method": "per-frame luma percentiles, clip (>=250) / crush (<=5) fractions, saturation, 4x4x4 RGB histogram (palette = top bins, bin centres), 16-bin luma histogram, Laplacian variance centre/border (defocus cue, numpy path only), 3x3 edge-energy grid + luma centroid + letterbox rows on the mid-frame thumbnail",
+ "needs": "stdlib",
+ "per_shot": [
+  {
+   "composition_mid_frame": {
+    "edge_energy_3x3": [
+     [
+      0.186,
+      0.116,
+      0.247
+     ],
+     [
+      0.049,
+      0.051,
+      0.131
+     ],
+     [
+      0.047,
+      0.049,
+      0.124
+     ]
+    ],
+    "frame": 29,
+    "letterbox_rows_pct": [
+     0.0,
+     0.0
+    ],
+    "lr_asymmetry": 0.276,
+    "luma_centroid": [
+     0.522,
+     0.489
+    ]
+   },
+   "contrast_p95_p5": 185.9,
+   "frames": [
+    0,
+    59
+   ],
+   "highlight_clip_pct": 0.0,
+   "luma_hist16": [
+    0.0,
+    0.1322,
+    0.002,
+    0.0003,
+    0.1902,
+    0.0008,
+    0.0016,
+    0.0034,
+    0.0013,
+    0.3279,
+    0.0076,
+    0.0048,
+    0.0039,
+    0.0162,
+    0.3077,
+    0.0
+   ],
+   "luma_trend_first_last": [
+    149.0,
+    136.9
+   ],
+   "mean_luma": 143.04,
+   "mean_rgb": [
+    132.0,
+    169.3,
+    35.9
+   ],
+   "mean_saturation": 254.06,
+   "p5_luma": 38.1,
+   "p95_luma": 224.0,
+   "palette_top5": [
+    {
+     "rgb_bin_centre": "#20e020",
+     "share": 0.323
+    },
+    {
+     "rgb_bin_centre": "#e0e020",
+     "share": 0.317
+    },
+    {
+     "rgb_bin_centre": "#e02020",
+     "share": 0.188
+    },
+    {
+     "rgb_bin_centre": "#2020e0",
+     "share": 0.131
+    }
+   ],
+   "shadow_crush_pct": 0.0,
+   "sharpness_centre_over_border": 0.169,
+   "shot": "S01",
+   "warm_minus_cool": 96.1
+  },
+  {
+   "composition_mid_frame": {
+    "edge_energy_3x3": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "frame": 82,
+    "letterbox_rows_pct": [
+     0.0,
+     0.0
+    ],
+    "lr_asymmetry": 0.011,
+    "luma_centroid": [
+     0.493,
+     0.491
+    ]
+   },
+   "contrast_p95_p5": 0.0,
+   "frames": [
+    60,
+    104
+   ],
+   "highlight_clip_pct": 0.694,
+   "luma_hist16": [
+    0.0,
+    0.0,
+    0.9931,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0069
+   ],
+   "luma_trend_first_last": [
+    45.5,
+    45.5
+   ],
+   "mean_luma": 45.45,
+   "mean_rgb": [
+    32.5,
+    48.4,
+    63.3
+   ],
+   "mean_saturation": 126.12,
+   "p5_luma": 44.0,
+   "p95_luma": 44.0,
+   "palette_top5": [
+    {
+     "rgb_bin_centre": "#202020",
+     "share": 0.992
+    }
+   ],
+   "shadow_crush_pct": 0.0,
+   "sharpness_centre_over_border": 11.827,
+   "shot": "S02",
+   "warm_minus_cool": -30.8
+  }
+ ],
+ "stage": "look"
+}

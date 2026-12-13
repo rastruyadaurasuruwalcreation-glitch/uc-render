@@ -1,0 +1,9 @@
+core/engine_env/node_modules/
+core/engine_env/ms-playwright/
+core/engine_env/locallibs/
+core/uc_data/
+core/uc_archive/
+core/out/
+dist/
+__pycache__/
+*.pyc

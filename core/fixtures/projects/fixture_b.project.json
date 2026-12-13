@@ -1,0 +1,104 @@
+{
+ "schema": "uc.manifest/1.1",
+ "project_id": "fixture-b",
+ "niche_id": "synthetic-test",
+ "reference_profile": "synthetic-ref@v1",
+ "output": {
+  "width": 640,
+  "height": 360,
+  "fps": 30
+ },
+ "timing": {
+  "driver": "fixed"
+ },
+ "visual_spec": {
+  "color": "sRGB/ACES filmic",
+  "camera": "40deg vertical FOV",
+  "note": "infrastructure fixture"
+ },
+ "engines": {
+  "orbit3d": {
+   "adapter": "threejs",
+   "scene": "root:uc/fixtures/orbit/scene.html",
+   "native_resolution": [
+    640,
+    360
+   ],
+   "recipe": "fixture:orbit"
+  },
+  "card": {
+   "adapter": "ffcard"
+  }
+ },
+ "tiers": {
+  "final": {
+   "frame_step": 1,
+   "scale": 1.0
+  },
+  "proxy": {
+   "frame_step": 2,
+   "scale": 0.5
+  }
+ },
+ "chunking": {
+  "mode": "fixed",
+  "frames": 20
+ },
+ "shots": [
+  {
+   "id": "S1",
+   "engine": "orbit3d",
+   "frames": [
+    0,
+    59
+   ],
+   "requires": [
+    "webgl3d"
+   ],
+   "data": {
+    "timeline": "timeline.json",
+    "params": "shot_params.json"
+   }
+  },
+  {
+   "id": "S2",
+   "engine": "orbit3d",
+   "frames": [
+    60,
+    119
+   ],
+   "requires": [
+    "webgl3d"
+   ],
+   "data": {
+    "timeline": "timeline.json",
+    "params": "shot_params.json"
+   }
+  },
+  {
+   "id": "S3",
+   "engine": "auto",
+   "frames": [
+    120,
+    134
+   ],
+   "requires": [
+    "title_card"
+   ],
+   "card": {
+    "color": "0x301a20"
+   }
+  }
+ ],
+ "finishing": {
+  "temporal_filters": [],
+  "filters": []
+ },
+ "captions": "captions.srt",
+ "audio": null,
+ "delivery": {
+  "crf": 18,
+  "preset": "medium"
+ },
+ "assets": []
+}

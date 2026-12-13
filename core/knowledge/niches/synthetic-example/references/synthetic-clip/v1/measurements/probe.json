@@ -1,0 +1,24 @@
+{
+ "analysis_size": [
+  320,
+  180
+ ],
+ "audio": {
+  "channels": 1,
+  "codec": "aac",
+  "sample_rate": 48000
+ },
+ "fps": 30.0,
+ "fps_rational": "30/1",
+ "height": 360,
+ "method": "ffprobe -show_streams -show_format",
+ "needs": "stdlib+ffprobe",
+ "segment": {
+  "duration_s": 3.5,
+  "start_s": 0.0
+ },
+ "source_duration_s": 3.5,
+ "stage": "probe",
+ "video_codec": "h264",
+ "width": 640
+}

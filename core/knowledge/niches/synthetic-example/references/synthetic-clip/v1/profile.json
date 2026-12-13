@@ -1,0 +1,928 @@
+{
+ "analyzer": {
+  "analysis_size": [
+   320,
+   180
+  ],
+  "numpy_opencv": true,
+  "opencv": "5.1.0",
+  "peak_rss_mb": {
+   "largest_child_ffmpeg": 48.0,
+   "worker": 48.0
+  },
+  "stages": {
+   "audio": {
+    "rss_self_mb": 48.0,
+    "wall_s": 0.171
+   },
+   "camera": {
+    "rss_self_mb": 46.4,
+    "wall_s": 0.004
+   },
+   "frames": {
+    "rss_self_mb": 46.4,
+    "wall_s": 0.617
+   },
+   "look": {
+    "rss_self_mb": 46.4,
+    "wall_s": 0.025
+   },
+   "probe": {
+    "rss_self_mb": 32.6,
+    "wall_s": 0.076
+   },
+   "scan": {
+    "rss_self_mb": 33.1,
+    "wall_s": 0.151
+   },
+   "shots": {
+    "rss_self_mb": 46.4,
+    "wall_s": 0.005
+   },
+   "targeted": {
+    "rss_self_mb": 48.0,
+    "wall_s": 0.647
+   }
+  },
+  "version": "uc.analyze/1.0.0",
+  "wall_s": 1.697,
+  "worker": "uc.analyze.worker/1.0.0"
+ },
+ "artifacts": [
+  {
+   "id": "m_audio",
+   "kind": "measurement",
+   "method": "ffmpeg ebur128 (peak=true) + silencedetect(-45 dB, 0.25 s); mono 8 kHz RMS envelope (20 ms) with onset = rise > 9 dB over the 0.5 s median and > 4 dB frame-to-frame",
+   "path": "measurements/audio.json",
+   "sha256": "0d59c87b93f80672ddce9856a0eb90a0ba7a5bb000d8d0399b2b9832e8995ee8"
+  },
+  {
+   "id": "m_camera",
+   "kind": "measurement",
+   "method": "ORB(2000, FAST 3) features, cross-checked Hamming matches, cv2.estimateAffinePartial2D (similarity: translation, uniform scale, rotation) with RANSAC 2 px (>= 12 inliers) per consecutive frame pair inside a shot (pairs across cuts excluded); cross-check: cv2.phaseCorrelate (Hann window) translation per pair; per-shot rates are medians, totals are clipped sums; residual = |frame - camera-warped pre",
+   "path": "measurements/camera.json",
+   "sha256": "71b6a8a3bc5db2896d2be0033a95954b544163dbe998a423c09da33cad32f00c"
+  },
+  {
+   "id": "m_frames",
+   "kind": "measurement",
+   "method": "ffmpeg rgb24 pipe; numpy/OpenCV 5.1.0: luma percentiles, HSV saturation, 4x4x4 RGB histogram, Laplacian variance centre/border, ORB(800)+BFMatcher+estimateAffinePartial2D RANSAC(2px) per frame pair, warp residual",
+   "path": "measurements/frames.json",
+   "sha256": "c337c120c6fe3b7a221196cb546fffd99854ae1bc49ecbeb40a06444896127c3"
+  },
+  {
+   "id": "m_look",
+   "kind": "measurement",
+   "method": "per-frame luma percentiles, clip (>=250) / crush (<=5) fractions, saturation, 4x4x4 RGB histogram (palette = top bins, bin centres), 16-bin luma histogram, Laplacian variance centre/border (defocus cue, numpy path only), 3x3 edge-energy grid + luma centroid + letterbox rows on the mid-frame thumbnail",
+   "path": "measurements/look.json",
+   "sha256": "b9dd7a3431ac3c7ab9b4b168a6f452388dd08bcc9de74640e8efae1811a6384e"
+  },
+  {
+   "id": "m_probe",
+   "kind": "measurement",
+   "method": "ffprobe -show_streams -show_format",
+   "path": "measurements/probe.json",
+   "sha256": "c85d88affe8bfe0fcf80c3a2d5db0eaf2703d6b80474d2e81a1429eead68a95f"
+  },
+  {
+   "id": "m_scan",
+   "kind": "measurement",
+   "method": "ffmpeg scale=320 signalstats + scdet (per decoded frame)",
+   "path": "measurements/scan.json",
+   "sha256": "0e78a5ac9bb559135ae3c06e6330c02341340fdc6b68ebfda6de7a1c58aebc34"
+  },
+  {
+   "id": "m_shots",
+   "kind": "measurement",
+   "method": "adaptive local YDIF spike + scdet peak (port of v0.6.2 cut_events.detect_candidates), confirmed by both detectors agreeing, RGB 4x4x4 histogram chi2 >= 0.25, scdet >= 20, YDIF >= 3x its adaptive threshold, or (OpenCV path) a registration break: the similarity-camera fit across the pair fails or keeps < 25% of the neighbouring inliers (v0.6.2 cut_indep idea); black runs: mean luma < 18 for >= 3 fra",
+   "path": "measurements/shots.json",
+   "sha256": "9ce87029a40940018c71cccc323c6abf99ca1473a40007db26ff71b757f4a19e"
+  },
+  {
+   "id": "m_targeted",
+   "kind": "measurement",
+   "method": "one streamed decode (same input options as the frames stage, so indices match) keeping only the targeted frames; xstack contact sheets (6 frames/shot, 3 columns) and sequence strips (8 frames, 4 columns) at 256 px tiles; text: morphological gradient + horizontal close + contour filter (aspect >= 1.8, height 6-60 px, fill >= 0.45) on each shot's mid frame",
+   "path": "measurements/targeted.json",
+   "sha256": "17e49d8d7476956c5512bb424d93eae4e812946395fa2c76922469458c2b2021"
+  },
+  {
+   "id": "runtime",
+   "kind": "runtime",
+   "method": "worker stage wall times + peak RSS",
+   "path": "run.json",
+   "sha256": "b5e694bdf9857c478bf85ef967fc2a58a166c45cf4794775802886ae61b5e5d0"
+  },
+  {
+   "frames": [
+    61,
+    67,
+    73,
+    79,
+    86,
+    92,
+    98,
+    104
+   ],
+   "id": "seq_01_S02",
+   "kind": "frame_sequence",
+   "method": "ffmpeg xstack of decoded frames (256 px tiles)",
+   "path": "sequences/seq_01_S02.jpg",
+   "sha256": "dd281162400982991775b5808678e5326a801a5c38a23d25ab5dc7570118c3dc"
+  },
+  {
+   "frames": [
+    0,
+    12,
+    24,
+    35,
+    47,
+    59
+   ],
+   "id": "sheet_S01",
+   "kind": "contact_sheet",
+   "method": "ffmpeg xstack of decoded frames (256 px tiles)",
+   "path": "sheets/sheet_S01.jpg",
+   "sha256": "9d9e0391e93ea08fc4120dd80fcb44525ef605ade44cba614abc4d6af9557d0d"
+  },
+  {
+   "frames": [
+    60,
+    69,
+    78,
+    86,
+    95,
+    104
+   ],
+   "id": "sheet_S02",
+   "kind": "contact_sheet",
+   "method": "ffmpeg xstack of decoded frames (256 px tiles)",
+   "path": "sheets/sheet_S02.jpg",
+   "sha256": "6b53edbc6272abc534f05c814faa8865d9ab2de88ece3342c87df173bb036861"
+  },
+  {
+   "frames": [
+    35
+   ],
+   "id": "frame_00035",
+   "kind": "frame",
+   "method": "decoded frame, max 640 px wide",
+   "path": "frames/f00035.png",
+   "sha256": "171c7aa643c248a63a76409ac0796c9181638eae0d550e91a63937896c603f67"
+  },
+  {
+   "frames": [
+    86
+   ],
+   "id": "frame_00086",
+   "kind": "frame",
+   "method": "decoded frame, max 640 px wide",
+   "path": "frames/f00086.png",
+   "sha256": "28a4296c93c3a3ebfb31ec681ae2a476e5bad1e5076f9e2885f009893d05c63c"
+  }
+ ],
+ "camera": [
+  {
+   "by": "analyzer",
+   "confidence": 0.63,
+   "evidence_level": "measured",
+   "id": "cam_S01",
+   "method": "ORB(2000, FAST 3) features, cross-checked Hamming matches, cv2.estimateAffinePartial2D (similarity: translation, uniform scale, rotation) with RANSAC 2 px (>= 12 inliers) per consecutive frame pair inside a shot (pairs across cuts excluded); cross-check: cv2.phaseCorrelate (Hann window) translation ",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/per_shot/0",
+     "ref": "m_camera"
+    },
+    {
+     "kind": "shot",
+     "ref": "S01"
+    }
+   ],
+   "statement": "(translation only) shot S01: global camera pan - pan 28.02% of width, tilt 1.46% of height, zoom xNone, roll None deg over the shot; residual after camera n/a vs raw 1.698 (mean abs luma diff)",
+   "value": {
+    "camera_explained_fraction": null,
+    "classification": "pan",
+    "fit_coverage": 0.373,
+    "mean_raw_diff": 1.698,
+    "mean_residual_after_camera": null,
+    "pan_total_pct_w": 28.02,
+    "roll_total_deg": null,
+    "status": "measured_translation_only",
+    "tilt_total_pct_h": 1.46,
+    "zoom_factor_total": null
+   }
+  },
+  {
+   "by": "analyzer",
+   "evidence_level": "unknown",
+   "id": "cam_S02",
+   "sources": [],
+   "statement": "global camera for shot S02 not measurable (insufficient_features: too few trackable features and too little texture (e.g. a flat card): global camera motion is unobservable here; frame differences are reported as residual motion)"
+  }
+ ],
+ "candidate_techniques_tools": [
+  {
+   "addresses": [
+    "req_camera_S01"
+   ],
+   "capability_ids": [
+    "camera_motion"
+   ],
+   "demonstrated": true,
+   "evidence_level": "measured",
+   "rationale": "capability registry evidence: camera_motion ['A05']",
+   "technique": "threejs 1.1.0 recipe fixture:orbit",
+   "tool": "threejs"
+  }
+ ],
+ "confidence": {
+  "basis": "16/23 section items measured by deterministic methods; semantic content is unknown unless annotated; thresholds are heuristics (see analyzer capability records)",
+  "overall": 0.75,
+  "per_section": {
+   "camera": 0.5,
+   "geometry_composition": 0.5,
+   "lighting_materials": 1.0,
+   "motion_articulation": 0.33,
+   "narration_sound_music": 0.8,
+   "physics_interactions": 0.0,
+   "timing_transitions_pacing": 1.0,
+   "typography_design": 1.0
+  }
+ },
+ "created": "2026-12-10T11:20:19Z",
+ "disclaimer": "profile documents a reference; it does not prove reproduction",
+ "frame_shot_evidence": {
+  "keyframes": [
+   {
+    "frame": 35,
+    "note": "middle frame of a contact sheet or sequence strip",
+    "source": {
+     "frame": 35,
+     "kind": "frame",
+     "ref": "frame_00035"
+    },
+    "t_s": 1.1667
+   },
+   {
+    "frame": 86,
+    "note": "middle frame of a contact sheet or sequence strip",
+    "source": {
+     "frame": 86,
+     "kind": "frame",
+     "ref": "frame_00086"
+    },
+    "t_s": 2.8667
+   }
+  ],
+  "shots": [
+   {
+    "cut_in": "start",
+    "frame_end": 59,
+    "frame_start": 0,
+    "id": "S01",
+    "observations": [
+     {
+      "by": "analyzer",
+      "evidence_level": "measured",
+      "id": "dur_S01",
+      "method": "frame count / fps between confirmed cuts",
+      "sources": [
+       {
+        "kind": "measurement",
+        "pointer": "/shots/0",
+        "ref": "m_shots"
+       }
+      ],
+      "statement": "shot S01 lasts 2.000s (60 frames)",
+      "unit": "s",
+      "value": 2.0
+     }
+    ],
+    "t_end_s": 2.0,
+    "t_start_s": 0.0
+   },
+   {
+    "cut_in": "new",
+    "frame_end": 104,
+    "frame_start": 60,
+    "id": "S02",
+    "observations": [
+     {
+      "by": "analyzer",
+      "evidence_level": "measured",
+      "id": "dur_S02",
+      "method": "frame count / fps between confirmed cuts",
+      "sources": [
+       {
+        "kind": "measurement",
+        "pointer": "/shots/1",
+        "ref": "m_shots"
+       }
+      ],
+      "statement": "shot S02 lasts 1.500s (45 frames)",
+      "unit": "s",
+      "value": 1.5
+     }
+    ],
+    "t_end_s": 3.5,
+    "t_start_s": 2.0
+   }
+  ]
+ },
+ "geometry_composition": [
+  {
+   "by": "analyzer",
+   "evidence_level": "measured",
+   "id": "comp_S01",
+   "method": "3x3 edge energy, luma centroid, dark border rows on a thumbnail",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/per_shot/0/composition_mid_frame",
+     "ref": "m_look"
+    }
+   ],
+   "statement": "shot S01 mid frame 29: luma centroid [0.522, 0.489], letterbox rows [0.0, 0.0]%, left-right asymmetry 0.276",
+   "value": {
+    "edge_energy_3x3": [
+     [
+      0.186,
+      0.116,
+      0.247
+     ],
+     [
+      0.049,
+      0.051,
+      0.131
+     ],
+     [
+      0.047,
+      0.049,
+      0.124
+     ]
+    ],
+    "frame": 29,
+    "letterbox_rows_pct": [
+     0.0,
+     0.0
+    ],
+    "lr_asymmetry": 0.276,
+    "luma_centroid": [
+     0.522,
+     0.489
+    ]
+   }
+  },
+  {
+   "by": "analyzer",
+   "confidence": 0.4,
+   "evidence_level": "inferred",
+   "id": "focus_S01",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/per_shot/0/sharpness_centre_over_border",
+     "ref": "m_look"
+    }
+   ],
+   "statement": "shot S01: sharpness centre/border ratio 0.169 suggests a soft centre against detailed edges",
+   "value": 0.169
+  },
+  {
+   "by": "analyzer",
+   "evidence_level": "measured",
+   "id": "comp_S02",
+   "method": "3x3 edge energy, luma centroid, dark border rows on a thumbnail",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/per_shot/1/composition_mid_frame",
+     "ref": "m_look"
+    }
+   ],
+   "statement": "shot S02 mid frame 82: luma centroid [0.493, 0.491], letterbox rows [0.0, 0.0]%, left-right asymmetry 0.011",
+   "value": {
+    "edge_energy_3x3": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "frame": 82,
+    "letterbox_rows_pct": [
+     0.0,
+     0.0
+    ],
+    "lr_asymmetry": 0.011,
+    "luma_centroid": [
+     0.493,
+     0.491
+    ]
+   }
+  },
+  {
+   "by": "analyzer",
+   "confidence": 0.4,
+   "evidence_level": "inferred",
+   "id": "focus_S02",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/per_shot/1/sharpness_centre_over_border",
+     "ref": "m_look"
+    }
+   ],
+   "statement": "shot S02: sharpness centre/border ratio 11.827 suggests a shallow depth of field or a centre subject on a soft background",
+   "value": 11.827
+  }
+ ],
+ "lighting_materials": [
+  {
+   "by": "analyzer",
+   "evidence_level": "measured",
+   "id": "light_S01",
+   "method": "per-frame statistics averaged over the shot (see m_look.method)",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/per_shot/0",
+     "ref": "m_look"
+    }
+   ],
+   "statement": "shot S01: mean luma 143.04, p5-p95 38.1-224.0, highlight clip 0.0%, crush 0.0%, saturation 254.06, warm-cool 96.1, palette ['#20e020', '#e0e020', '#e02020', '#2020e0']",
+   "value": {
+    "contrast_p95_p5": 185.9,
+    "highlight_clip_pct": 0.0,
+    "mean_luma": 143.04,
+    "mean_saturation": 254.06,
+    "p5_luma": 38.1,
+    "p95_luma": 224.0,
+    "palette_top5": [
+     {
+      "rgb_bin_centre": "#20e020",
+      "share": 0.323
+     },
+     {
+      "rgb_bin_centre": "#e0e020",
+      "share": 0.317
+     },
+     {
+      "rgb_bin_centre": "#e02020",
+      "share": 0.188
+     },
+     {
+      "rgb_bin_centre": "#2020e0",
+      "share": 0.131
+     }
+    ],
+    "shadow_crush_pct": 0.0,
+    "warm_minus_cool": 96.1
+   }
+  },
+  {
+   "by": "analyzer",
+   "evidence_level": "measured",
+   "id": "light_S02",
+   "method": "per-frame statistics averaged over the shot (see m_look.method)",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/per_shot/1",
+     "ref": "m_look"
+    }
+   ],
+   "statement": "shot S02: mean luma 45.45, p5-p95 44.0-44.0, highlight clip 0.694%, crush 0.0%, saturation 126.12, warm-cool -30.8, palette ['#202020']",
+   "value": {
+    "contrast_p95_p5": 0.0,
+    "highlight_clip_pct": 0.694,
+    "mean_luma": 45.45,
+    "mean_saturation": 126.12,
+    "p5_luma": 44.0,
+    "p95_luma": 44.0,
+    "palette_top5": [
+     {
+      "rgb_bin_centre": "#202020",
+      "share": 0.992
+     }
+    ],
+    "shadow_crush_pct": 0.0,
+    "warm_minus_cool": -30.8
+   }
+  }
+ ],
+ "mandatory_production_requirements": [
+  {
+   "by": "analyzer",
+   "confidence": 0.8,
+   "evidence_level": "inferred",
+   "id": "req_camera_S01",
+   "mandatory": true,
+   "reference_shots": [
+    "S01"
+   ],
+   "required_capabilities": [
+    "camera_motion"
+   ],
+   "scope": "shot",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/per_shot/0",
+     "ref": "m_camera"
+    },
+    {
+     "kind": "shot",
+     "ref": "S01"
+    }
+   ],
+   "statement": "shot S01 needs a camera move (pan); a static frame does not reproduce it"
+  },
+  {
+   "by": "analyzer",
+   "confidence": 0.8,
+   "evidence_level": "inferred",
+   "id": "req_soundtrack",
+   "mandatory": true,
+   "project_constraints": [
+    {
+     "kind": "audio_track"
+    }
+   ],
+   "required_capabilities": [],
+   "scope": "project",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/rms_envelope_db_20ms_summary",
+     "ref": "m_audio"
+    }
+   ],
+   "statement": "the reference has an audible soundtrack; the project needs its own required audio track (the reference audio itself is not licensed for reuse)"
+  },
+  {
+   "by": "analyzer",
+   "evidence_level": "measured",
+   "id": "req_format",
+   "mandatory": true,
+   "method": "ffprobe",
+   "project_constraints": [
+    {
+     "kind": "output_fps",
+     "tolerance": 0.01,
+     "value": 30.0
+    },
+    {
+     "kind": "output_aspect",
+     "tolerance": 0.01,
+     "value": 1.7778
+    }
+   ],
+   "required_capabilities": [],
+   "scope": "project",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/fps",
+     "ref": "m_probe"
+    }
+   ],
+   "statement": "deliver at 30.0 fps and aspect 640:360",
+   "value": {
+    "aspect": 1.7778,
+    "fps": 30.0
+   }
+  }
+ ],
+ "motion_articulation": [
+  {
+   "by": "analyzer",
+   "evidence_level": "measured",
+   "id": "motion_01",
+   "method": "changed-area fraction after compensating the fitted similarity camera, above the shot's threshold",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/residual_motion_sequences/0",
+     "ref": "m_camera"
+    },
+    {
+     "kind": "time_range",
+     "ref": "S02",
+     "t_end_s": 3.5,
+     "t_start_s": 2.033
+    }
+   ],
+   "statement": "non-camera (residual) motion in S02 frames 61-104 (peak changed area 0.43%, camera not compensated); what moves is not classified",
+   "value": {
+    "camera_compensated": false,
+    "frames": [
+     61,
+     104
+    ],
+    "mean_changed_area": 0.0043,
+    "peak_changed_area": 0.0043
+   }
+  },
+  {
+   "by": "analyzer",
+   "evidence_level": "unknown",
+   "id": "articulation_slots",
+   "sources": [],
+   "statement": "articulation, deformation and interactions inside the residual-motion sequences are not classified; selected sequences have frame strips for review"
+  },
+  {
+   "by": "analyzer",
+   "confidence": 0.9,
+   "evidence_level": "inferred",
+   "id": "seqstrip_00",
+   "sources": [
+    {
+     "kind": "artifact",
+     "ref": "seq_01_S02"
+    }
+   ],
+   "statement": "frame strip seq_01_S02 selected for detailed review (largest residual motion)"
+  }
+ ],
+ "narration_sound_music": [
+  {
+   "by": "analyzer",
+   "evidence_level": "measured",
+   "id": "loudness",
+   "method": "ffmpeg ebur128 peak=true",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/loudness",
+     "ref": "m_audio"
+    }
+   ],
+   "statement": "integrated -34.2 LUFS, LRA 1.2 LU, true peak -29.4 dBFS",
+   "value": {
+    "integrated_lufs": -34.2,
+    "lra_lu": 1.2,
+    "true_peak_dbfs": -29.4
+   }
+  },
+  {
+   "by": "analyzer",
+   "evidence_level": "measured",
+   "id": "silence",
+   "method": "ffmpeg silencedetect",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/silences_s",
+     "ref": "m_audio"
+    }
+   ],
+   "statement": "1 silences (< -45 dB, >= 0.25 s): [[2.0, 3.5]]",
+   "unit": "s",
+   "value": [
+    [
+     2.0,
+     3.5
+    ]
+   ]
+  },
+  {
+   "by": "analyzer",
+   "evidence_level": "measured",
+   "id": "onsets",
+   "method": "20 ms RMS envelope rise rule",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/onsets_s",
+     "ref": "m_audio"
+    }
+   ],
+   "statement": "0 energy onsets (0.0/s)",
+   "unit": "s",
+   "value": []
+  },
+  {
+   "by": "analyzer",
+   "evidence_level": "measured",
+   "id": "spectrum",
+   "method": "numpy rfft, Hann 0.5 s windows on the 8 kHz mono mix (frequencies above 4 kHz are not seen); envelope modulation spectrum of the 20 ms RMS envelope",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/spectral",
+     "ref": "m_audio"
+    }
+   ],
+   "statement": "spectral flatness 0.0101, envelope 2-8 Hz modulation fraction 0.328, dominant frequency median 440.0 Hz",
+   "value": {
+    "dominant_hz_per_0_5s": [
+     440.0,
+     440.0,
+     440.0,
+     440.0
+    ],
+    "envelope_modulation_2_8hz_fraction": 0.328,
+    "mean_spectral_flatness": 0.0101,
+    "method": "numpy rfft, Hann 0.5 s windows on the 8 kHz mono mix (frequencies above 4 kHz are not seen); envelope modulation spectrum of the 20 ms RMS envelope"
+   }
+  },
+  {
+   "by": "analyzer",
+   "confidence": 0.7,
+   "evidence_level": "inferred",
+   "id": "tonal",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/spectral",
+     "ref": "m_audio"
+    }
+   ],
+   "statement": "a steady pure tone dominates (very low flatness, one dominant frequency)"
+  }
+ ],
+ "niche_id": "synthetic-example",
+ "physics_interactions": [
+  {
+   "by": "analyzer",
+   "evidence_level": "unknown",
+   "id": "physics",
+   "sources": [],
+   "statement": "physical behaviour (contact, gravity, collisions) is not measured"
+  }
+ ],
+ "profile_id": "synthetic-clip",
+ "schema": "uc.reference_profile/1.1",
+ "source": {
+  "duration_s": 3.5,
+  "fps": 30.0,
+  "frame_count": 105,
+  "height": 360,
+  "kind": "video",
+  "label": "original synthetic clip (fixtures/analyze/make_clip.py; pan, hard cut, moving square, 440 Hz tone)",
+  "probe_method": "ffprobe -show_streams -show_format",
+  "rights_note": "original synthetic content generated with ffmpeg lavfi sources",
+  "sha256": "ddaa42c5d750c9cd68043cc258de9be74b81c7cf5d1db4de224b8a0dca9db272",
+  "start_s": 0.0,
+  "width": 640
+ },
+ "supersedes": null,
+ "synthetic": true,
+ "timing_transitions_pacing": [
+  {
+   "by": "analyzer",
+   "evidence_level": "measured",
+   "id": "cuts",
+   "method": "adaptive local YDIF spike + scdet peak (port of v0.6.2 cut_events.detect_candidates), confirmed by both detectors agreeing, RGB 4x4x4 histogram chi2 >= 0.25, scdet >= 20, YDIF >= 3x its adaptive threshold, or (OpenCV path) a registration break: the similarity-camera fit across the pair fails or keeps < 25% of the neighbouring inliers (v0.6.2 cut_indep idea); black runs: mean luma < 18 for >= 3 frames",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/cuts",
+     "ref": "m_shots"
+    }
+   ],
+   "statement": "1 hard cuts at frames [60]",
+   "unit": "frame",
+   "value": [
+    60
+   ]
+  },
+  {
+   "by": "analyzer",
+   "evidence_level": "measured",
+   "id": "asl",
+   "method": "from confirmed cuts",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/shots",
+     "ref": "m_shots"
+    }
+   ],
+   "statement": "average shot length 1.75s, median 2.00s, 17.1 cuts/min",
+   "unit": "s",
+   "value": {
+    "cuts_per_min": 17.14,
+    "mean_s": 1.75,
+    "median_s": 2.0
+   }
+  },
+  {
+   "by": "analyzer",
+   "evidence_level": "measured",
+   "id": "cut_kinds",
+   "method": "ported from kelano86/reverse-video (MIT) measure.py: span of high-difference frames >= 3 -> transition; else affine ECC (inits 1, 1.12, 1.25, 1/1.12, 1/1.25) between the frames either side on 96x54 thumbnails: cc >= 0.78 -> punch (zoom >= 6%) or jump (same setup), else new shot; content fps = fps x (1 - repeated frames / moving frames)",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/cut_kinds",
+     "ref": "m_shots"
+    }
+   ],
+   "statement": "cut kinds: 60=new",
+   "value": {
+    "60": {
+     "ecc_cc": null,
+     "kind": "new",
+     "span_frames": 1,
+     "zoom": null
+    }
+   }
+  },
+  {
+   "by": "analyzer",
+   "evidence_level": "measured",
+   "id": "content_fps",
+   "method": "repeated-frame ratio over moving stretches",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/content_fps",
+     "ref": "m_shots"
+    }
+   ],
+   "statement": "new content arrives at ~29.61 fps (file 30.0 fps)",
+   "unit": "fps",
+   "value": 29.61
+  }
+ ],
+ "typography_design": [
+  {
+   "by": "analyzer",
+   "evidence_level": "measured",
+   "id": "text_S01",
+   "method": "morphological gradient text-region heuristic (no OCR)",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/text_regions/S01",
+     "ref": "m_targeted"
+    }
+   ],
+   "statement": "shot S01 frame 35: 0 text-like regions",
+   "value": {
+    "boxes_norm_xywh": [],
+    "frame": 35,
+    "text_like_regions": 0
+   }
+  },
+  {
+   "by": "analyzer",
+   "evidence_level": "measured",
+   "id": "text_S02",
+   "method": "morphological gradient text-region heuristic (no OCR)",
+   "sources": [
+    {
+     "kind": "measurement",
+     "pointer": "/text_regions/S02",
+     "ref": "m_targeted"
+    }
+   ],
+   "statement": "shot S02 frame 86: 0 text-like regions",
+   "value": {
+    "boxes_norm_xywh": [],
+    "frame": 86,
+    "text_like_regions": 0
+   }
+  }
+ ],
+ "unknowns_unsupported": [
+  {
+   "item": "dissolves, wipes and other gradual transitions",
+   "kind": "unsupported",
+   "reason": "a gradual transition is only flagged when its high-difference span (>= 3 frames) passes the cut detector; slow dissolves and wipes are missed"
+  },
+  {
+   "item": "parallax vs object motion",
+   "kind": "unsupported",
+   "reason": "a per-pair similarity model puts both into the residual; no depth or segmentation model is used"
+  },
+  {
+   "item": "materials (roughness, metalness, translucency)",
+   "kind": "unsupported",
+   "reason": "no material estimation; palette and luma only"
+  },
+  {
+   "item": "text content, fonts and rotated/small text",
+   "kind": "unsupported",
+   "reason": "no OCR; the region heuristic misses rotated and very small text and can fire on texture"
+  },
+  {
+   "item": "speech words, voice identity, music identity",
+   "kind": "unsupported",
+   "reason": "no transcription or music recognition; only loudness, silence, onsets and a coarse spectrum"
+  }
+ ],
+ "version": 1
+}

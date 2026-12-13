@@ -1,0 +1,12 @@
+blocked production validate: 1 ProductionRequirementError: blocking reference requirements: req1: mandatory requirement is not mapped to shots or the project
+
+direct remote worker bypass: 5  PlanError: production project has no authorized execution plan for this manifest content and tier (run: uc approve --kind execution_plan --project MANIFEST --tier TIER --user-decision ...)
+
+creative approval without render: 2 {"approved": false, "error": "creative acceptance refused: blocking reference requirements: req1: shot C1: evidence for ['title_card'] (ffcard 1.1.0 ffcard:flat_color) is not confirmed by a passing recorded test result that names it (config test_results; no recorded test results configured)"}
+ ApprovalError: creative acceptance refused: blocking reference requirements: req1: shot C1: evidence for ['title_card'] (ffcard 1.1.0 ffcard:flat_color) is not confirmed by a passing recorded test result that names it (config test_results; no recorded test results configured)
+
+old waiver accepted for changed requirement: 1 {"ok": false, "project": "waiver-test", "mode": "production", "requirements": {"mode": "production", "mandatory_requirements": ["req1"], "bindings": [{"requirement": "req1", "statement": "different requirement", "capabilities": ["unsupported_new_capability"], "constraints": [], "status": "blocking", "scope": "shots"}], "blocking": ["req1: waiver not valid: waiver is bound to different requirement content/profile/project (profile_version, requirement_sha256)"], "enforced": true, "ok": false}}
+ ProductionRequirementError: blocking reference requirements: req1: waiver not valid: waiver is bound to different requirement content/profile/project (profile_version, requirement_sha256)
+
+existing staging file removed: False analyze exit: 1
+exit 0

@@ -1,0 +1,4 @@
+B1: profile requires webgl3d; project uses only flat cards: 0 {"ok": true, "project": "fixture-card", "render_tasks": 2, "engines": ["card"], "niche": "synthetic-test", "reference_profiles": ["synthetic-ref@v1"], "mode": "fixture", "requirements_enforced": false} 
+B1 is currently a planning gap, not a failure of the infrastructure fixture. Add an explicit production-mode gate.
+B2: correctly refused: schema: $: 'approval_id' is required; no evidence verifier: promotion needs recorded test results, the capability registry and an approval record (use `uc promote --test-results ...`)
+B3: invalid source and time range validation errors: ['shots[0] S1: t_end_s 999 beyond source duration 4.5', "camera[0].sources[0]: shot 'NONEXISTENT_SHOT' does not exist", 'camera[0]: observed needs a frame or contact-sheet pointer']

@@ -1,0 +1,9 @@
+{
+ "created": "2026-12-10",
+ "creative_knowledge": {},
+ "description": "SYNTHETIC analyzer example (original clip from fixtures/analyze/make_clip.py)",
+ "niche_id": "synthetic-example",
+ "schema": "uc.niche/1",
+ "synthetic": true,
+ "title": "SYNTHETIC analyzer example (original clip from fixtures/analyze/make_clip.py)"
+}

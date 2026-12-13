@@ -1,0 +1,832 @@
+{
+ "schema": "uc.test_results/1",
+ "uc_version": "0.4.0-phaseB2",
+ "date": "2026-12-10T12:49:30Z",
+ "host": "(none)",
+ "impl_versions": {
+  "threejs": "1.1.0",
+  "ffcard": "1.1.0",
+  "analyzer": "uc.analyze/1.0.0"
+ },
+ "evidence_dir": null,
+ "passed": 55,
+ "total": 55,
+ "results": {
+  "T01_correctness_and_assembly": {
+   "pass": true,
+   "seconds": 19.9,
+   "detail": {
+    "frames": 135,
+    "seams_checked": 4,
+    "seams_flagged": 0,
+    "streams": [
+     "video",
+     "subtitle"
+    ],
+    "wall_s": 19.3
+   },
+   "demonstrates": [
+    {
+     "capability": "webgl3d",
+     "adapter": "threejs",
+     "adapter_version": "1.1.0",
+     "recipe": "fixture:orbit"
+    },
+    {
+     "capability": "cpu_only",
+     "adapter": "threejs",
+     "adapter_version": "1.1.0",
+     "recipe": "fixture:orbit"
+    },
+    {
+     "capability": "title_card",
+     "adapter": "ffcard",
+     "adapter_version": "1.1.0",
+     "recipe": "ffcard:flat_color"
+    },
+    {
+     "capability": "cpu_only",
+     "adapter": "ffcard",
+     "adapter_version": "1.1.0",
+     "recipe": "ffcard:flat_color"
+    }
+   ]
+  },
+  "T16_audio_shorter": {
+   "pass": true,
+   "seconds": 4.0,
+   "detail": {
+    "require_exact": "refused, no master",
+    "pad_silence": {
+     "frames": 60,
+     "audio_s": 2.0,
+     "padding_s": 1.75
+    },
+    "audit_reported_v010_behaviour": "7 frames, complete=true"
+   },
+   "demonstrates": [
+    {
+     "capability": "any_resolution",
+     "adapter": "ffcard",
+     "adapter_version": "1.1.0",
+     "recipe": "ffcard:flat_color"
+    },
+    {
+     "capability": "title_card",
+     "adapter": "ffcard",
+     "adapter_version": "1.1.0",
+     "recipe": "ffcard:flat_color"
+    }
+   ]
+  },
+  "T31_cross_niche_read_refused": {
+   "pass": true,
+   "seconds": 0.0,
+   "detail": {
+    "cross_niche_niche": "refused",
+    "cross_niche_profile": "refused",
+    "foreign_creative_ids": "refused"
+   }
+  },
+  "T32_profiles_in_one_niche_not_merged": {
+   "pass": true,
+   "seconds": 0.0,
+   "detail": {
+    "sibling_profile_hidden": true,
+    "merge_without_record": "refused",
+    "explicit_combination": "provenance kept"
+   }
+  },
+  "T33_profile_versions_immutable": {
+   "pass": true,
+   "seconds": 0.0,
+   "detail": {
+    "overwrite": "refused",
+    "new_version": "v2 dir",
+    "tamper": "detected",
+    "read_only": true,
+    "unsourced_observation": "refused"
+   }
+  },
+  "T34_promotion_of_style_rejected": {
+   "pass": true,
+   "seconds": 0.0,
+   "detail": {
+    "style_key": "rejected",
+    "nested_style": "rejected",
+    "kind_style": "rejected",
+    "kind_reference": "rejected",
+    "bad_evidence_digest": "rejected",
+    "no_evidence": "rejected"
+   }
+  },
+  "T35_promotion_of_evidenced_technical_item_accepted": {
+   "pass": true,
+   "seconds": 0.3,
+   "detail": {
+    "accepted": "chunk-seam-psnr-check",
+    "re_promotion": "refused",
+    "approval": "uc approve record"
+   }
+  },
+  "T36_project_without_niche_or_profile_rejected": {
+   "pass": true,
+   "seconds": 1.3,
+   "detail": {
+    "no_niche": "ManifestError: niche_id is required ([a-z0-9_-])",
+    "no_profile": "ManifestError: reference_profile is required as '<profile_id>@v<N>'",
+    "unknown_niche": "KnowledgeError: niche 'nope' not found in /tmp/uc_T36_project_without_niche_or_profile_rejected_6043y4fa/unknown_niche/k",
+    "unknown_profile": "KnowledgeError: reference profile nope@v1 not found in niche 'synthetic-test'",
+    "old_schema": "ManifestError: manifest uc.manifest/1 must be migrated to uc.manifest/1.1 (add niche_id, reference_profile; audio as {pa"
+   }
+  },
+  "T37_impl_version_guard": {
+   "pass": true,
+   "seconds": 0.0,
+   "detail": {
+    "guard": "fails on unbumped source change",
+    "current_ok": true
+   }
+  },
+  "B01_production_mode_mandatory_requirements": {
+   "pass": true,
+   "seconds": 1.2,
+   "detail": {
+    "fixture_mode": "validates (requirements reported, not enforced)",
+    "unmapped": "blocking",
+    "bound_shot_without_capability": "blocking",
+    "card_only_engine": "blocking (no engine with demonstrated webgl3d)",
+    "run_refused": true,
+    "creative_acceptance_refused": true,
+    "binding_unknown_requirement": "blocking",
+    "threejs_shots": "satisfied (demonstrated webgl3d, T01 evidence)",
+    "creative_acceptance": "needs --user-decision; B2: also refused without an authorized plan + verified final master (P01)"
+   }
+  },
+  "B02_false_promotion_evidence_refused": {
+   "pass": true,
+   "seconds": 0.1,
+   "detail": {
+    "chatgpt_case_free_text_approval": "refused",
+    "chatgpt_case": "refused: adapter not registered, test never run, no capability record",
+    "unrelated_checksummed_file": "refused",
+    "wrong_adapter_version": "refused",
+    "failed_test": "refused",
+    "results_from_other_adapter_version": "refused",
+    "no_verifier": "refused",
+    "unevidenced_capability_claim": "refused",
+    "hand_written_approval": "refused",
+    "approval_for_other_subject": "refused",
+    "edited_approval": "refused",
+    "valid_record_positive_control": "promoted"
+   }
+  },
+  "B03_invalid_reference_evidence_refused": {
+   "pass": true,
+   "seconds": 0.2,
+   "detail": {
+    "nonexistent_shot_pointer": "refused",
+    "shot_end_beyond_duration": "refused",
+    "frame_beyond_count": "refused",
+    "frame_pointer_beyond_count": "refused",
+    "time_range_beyond": "refused",
+    "keyframe_beyond": "refused",
+    "duplicate_observation_id": "refused",
+    "duplicate_shot_id": "refused",
+    "measured_without_artifact": "refused",
+    "observed_without_frame": "refused",
+    "measurement_pointer_undeclared": "refused",
+    "requirement_unknown_shot": "refused",
+    "candidate_unknown_address": "refused",
+    "no_duration": "refused",
+    "artifact_checks": "sha mismatch, missing dir and too-short probed media refused; valid artifact written",
+    "tampered_artifact_on_load": "refused"
+   }
+  },
+  "A01_analyzer_synthetic_ground_truth": {
+   "pass": true,
+   "seconds": 6.6,
+   "detail": {
+    "cuts": [
+     60
+    ],
+    "pan_pct_w_per_frame": 0.4806,
+    "truth": 0.46875,
+    "pan_rel_error": 0.0253,
+    "content_fps": 29.61,
+    "content_fps_15_in_30": 14.61,
+    "S02": "camera unobservable (flat card) -> unknown; object motion measured as residual",
+    "tone_hz": [
+     440.0,
+     440.0,
+     440.0
+    ],
+    "silence": [
+     [
+      2.0,
+      3.5
+     ]
+    ],
+    "levels_written": [
+     "inferred",
+     "measured",
+     "unknown"
+    ],
+    "runtime_s": {
+     "worker_stages": {
+      "audio": 0.185,
+      "camera": 0.002,
+      "frames": 0.777,
+      "look": 0.009,
+      "probe": 0.069,
+      "scan": 0.197,
+      "shots": 0.003,
+      "targeted": 0.737
+     },
+     "worker_total": 2.36,
+     "profile_build": 0.004,
+     "validate_write": 0.005,
+     "total": 2.37
+    },
+    "peak_rss_mb": {
+     "largest_child_ffmpeg": 48.1,
+     "worker": 48.1,
+     "uc_process": 16.7
+    }
+   }
+  },
+  "A02_analyzer_stdlib_fallback": {
+   "pass": true,
+   "seconds": 3.5,
+   "detail": {
+    "cuts": [
+     60
+    ],
+    "camera": "unknown (explicit)",
+    "typography": "unknown",
+    "runtime_s": 1.908
+   }
+  },
+  "A03_analyzer_bounds_privacy_integrity": {
+   "pass": true,
+   "seconds": 7.2,
+   "detail": {
+    "segment_bound": "refused > 120 s",
+    "width_bound": "refused",
+    "unknown_niche": "refused",
+    "no_machine_paths": true,
+    "rerun": "new immutable v2",
+    "tampered_artifact": "refused on load"
+   }
+  },
+  "A05_orbit_render_camera_motion_evidence": {
+   "pass": true,
+   "seconds": 23.3,
+   "detail": {
+    "cuts": [
+     60,
+     120
+    ],
+    "camera": {
+     "S01": "pan+roll",
+     "S02": "roll",
+     "S03": null
+    },
+    "cut_kinds": {
+     "120": "new",
+     "60": "new"
+    }
+   },
+   "demonstrates": [
+    {
+     "capability": "camera_motion",
+     "adapter": "threejs",
+     "adapter_version": "1.1.0",
+     "recipe": "fixture:orbit"
+    }
+   ]
+  },
+  "A04_mandatory_requirements_constrain_engine_selection": {
+   "pass": true,
+   "seconds": 7.4,
+   "detail": {
+    "ffcard_only": "refused: no engine with demonstrated camera_motion for S1",
+    "threejs": "accepted: S1 -> threejs 1.1.0 fixture:orbit (camera_motion evidence A05); soundtrack + format bound at project level",
+    "unmapped": "blocking: req_soundtrack, req_format",
+    "unmet_project_constraint": "blocking: audio_track",
+    "unsatisfiable": "blocking: fluid_sim in no registry"
+   }
+  },
+  "A06_packaged_example_profile_valid": {
+   "pass": true,
+   "seconds": 0.0,
+   "detail": {
+    "profile": "synthetic-example/synthetic-clip@v1",
+    "shots": 2,
+    "artifacts": 14,
+    "checksums": "verified on load"
+   }
+  },
+  "P01_creative_acceptance_needs_verified_master": {
+   "pass": true,
+   "seconds": 4.3,
+   "detail": {
+    "chatgpt_case_no_output": "refused (no authorized plan, no master)",
+    "plan_but_no_master": "refused",
+    "no_inspection": "refused",
+    "unfilled_inspection": "refused",
+    "verified_master": "accepted; record binds master sha256, manifest hash, plan, card-ref@v1, final tier, 5 inspection artifacts",
+    "tampered_inspection_artifact": "refused",
+    "proxy_tier": "refused",
+    "corrupted_master": "refused",
+    "research_reconstruction_purpose": "refused"
+   }
+  },
+  "P02_production_dispatch_needs_authorized_plan": {
+   "pass": true,
+   "seconds": 3.0,
+   "detail": {
+    "chatgpt_case_blocked_project_run_tasks": "refused (exit 5)",
+    "authorize_blocked_project": "refused",
+    "no_plan": "run, run-tasks, github-prepare refused",
+    "authorized_local": "rendered",
+    "remote_with_plan_no_reference_data": "rendered",
+    "edited_plan": "refused",
+    "github_prepare": "bundles the plan file",
+    "manifest_changed_after_authorization": "refused (local and remote)"
+   }
+  },
+  "P03_waiver_bound_to_requirement_content": {
+   "pass": true,
+   "seconds": 0.7,
+   "detail": {
+    "same_version": "waived",
+    "chatgpt_case_changed_requirement": "blocking",
+    "unchanged_requirement_new_version": "blocking (profile version bound)",
+    "unbound_waiver": "blocking",
+    "waiver_for_unknown_requirement": "refused"
+   }
+  },
+  "P04_keep_staging_never_deletes": {
+   "pass": true,
+   "seconds": 3.8,
+   "detail": {
+    "chatgpt_case_existing_dir": "refused; sentinel intact",
+    "existing_empty_dir": "used",
+    "file_path": "refused; file intact"
+   }
+  },
+  "P05_evidence_names_demonstration_and_purpose": {
+   "pass": true,
+   "seconds": 1.3,
+   "detail": {
+    "promotion_test_demonstrates_other_adapter": "refused",
+    "eligibility_named": "satisfied",
+    "eligibility_other_recipe": "blocking",
+    "eligibility_unnamed": "blocking",
+    "purpose_production_in_fixture_mode": "refused",
+    "purpose_infrastructure_in_production": "refused",
+    "purpose_bad_value": "refused",
+    "research_reconstruction": "validates (cannot receive creative acceptance: P01)"
+   }
+  },
+  "S01_segment_analysis_long_reference": {
+   "pass": true,
+   "seconds": 13.5,
+   "detail": {
+    "cuts": [
+     100,
+     240
+    ],
+    "truth": [
+     100,
+     240
+    ],
+    "shots": [
+     [
+      "S01",
+      0,
+      99,
+      [
+       0
+      ]
+     ],
+     [
+      "S02",
+      100,
+      239,
+      [
+       0,
+       1
+      ]
+     ],
+     [
+      "S03",
+      240,
+      359,
+      [
+       2
+      ]
+     ]
+    ],
+    "pan": {
+     "S01": 0.4762,
+     "S02": -0.3255
+    },
+    "pan_rel_err": [
+     0.0159,
+     0.0416
+    ],
+    "continuity_S02": {
+     "boundary_frame": 120,
+     "pan_before": -0.3211,
+     "pan_after": -0.3228,
+     "continuous": true,
+     "tolerance": 0.0814
+    },
+    "first_run_s": 9.2,
+    "cached_rerun_s": 0.2
+   }
+  },
+  "S02_segment_resume_after_interruption": {
+   "pass": true,
+   "seconds": 13.4,
+   "detail": {
+    "interrupted": "1 segment done, 1 partial",
+    "resume": {
+     "hits": 1,
+     "computed": 2,
+     "redone_partial": 1
+    },
+    "cuts": [
+     100,
+     240
+    ],
+    "foreign_dir": "refused, file intact"
+   }
+  },
+  "S03_semantic_slot_file_validation": {
+   "pass": true,
+   "seconds": 4.7,
+   "detail": {
+    "selection": {
+     "selection": "/tmp/uc_S03_semantic_slot_file_validation_7xyzfqv8/sem/selection.json",
+     "slot_file": "/tmp/uc_S03_semantic_slot_file_validation_7xyzfqv8/sem/semantic_observations.json",
+     "images": 4,
+     "keyframe_triptychs": 2,
+     "motion_strips": 2
+    },
+    "valid_fill": "accepted",
+    "rejections": {
+     "observed_without_pointer": "refused",
+     "inferred_without_reason": "refused",
+     "pointer_not_viewed": "refused",
+     "tile_out_of_range": "refused",
+     "sound_from_frames": "refused",
+     "unknown_with_value": "refused",
+     "missing_field": "refused",
+     "modified_image": "refused"
+    }
+   }
+  },
+  "G01_github_compat_runner_offline": {
+   "pass": true,
+   "seconds": 4.5,
+   "detail": {
+    "repo_files": 64,
+    "timings_s": {
+     "dispatch_to_run_created": -10403.1,
+     "queue": 20.0,
+     "setup": 4.0,
+     "ffmpeg_install": null,
+     "npm_ci": 10.0,
+     "browser_install": null,
+     "render": 13.0,
+     "upload": 3.0,
+     "job_total": 38.0,
+     "wall_total": 0.0
+    },
+    "verify": {
+     "record_sha256_matches_chunk": true,
+     "task_id": true,
+     "decoded_frames": true,
+     "size": [
+      640,
+      360
+     ],
+     "fps": "30/1"
+    },
+    "determinism": "identical",
+    "token_leak": "none",
+    "auth_on_redirect_host": "stripped",
+    "unauthorized_run": "refused",
+    "remote_contacted": false
+   }
+  },
+  "T02_zero_agent_deterministic_rerender": {
+   "pass": true,
+   "seconds": 31.6,
+   "detail": {
+    "rerendered_chunks": 3,
+    "identical_content_hashes": true,
+    "agent_turns": 0,
+    "note": "same machine and pinned environment; cross-machine identity NOT tested"
+   }
+  },
+  "T03_recovery_after_interruption": {
+   "pass": true,
+   "seconds": 21.8,
+   "detail": {
+    "killed_after_verified": 3,
+    "rerun_rendered": 4,
+    "states_after_kill": [
+     "missing",
+     "rendered"
+    ],
+    "completed_checksums_unchanged": true
+   }
+  },
+  "T04_corrupt_and_missing_detection": {
+   "pass": true,
+   "seconds": 25.6,
+   "detail": {
+    "detected": {
+     "bitflip": "corrupt",
+     "deleted_output": "corrupt"
+    },
+    "repaired": 2,
+    "quarantined": 2,
+    "content_restored": true
+   }
+  },
+  "T05_caption_edit_selective": {
+   "pass": true,
+   "seconds": 21.4,
+   "detail": {
+    "render_tasks_rerun": 0,
+    "visual": "cached",
+    "master": "rebuilt"
+   }
+  },
+  "T06_camera_edit_selective": {
+   "pass": true,
+   "seconds": 29.1,
+   "detail": {
+    "changed_chunks": 3,
+    "shots_changed": [
+     "S2"
+    ],
+    "unchanged_chunks": 4
+   }
+  },
+  "T07_two_isolated_projects_concurrent": {
+   "pass": true,
+   "seconds": 24.4,
+   "detail": {
+    "projects": [
+     "fixture-a",
+     "fixture-b"
+    ],
+    "both_complete": true,
+    "cross_contamination": false,
+    "wall_s": [
+     23.97,
+     24.16
+    ]
+   }
+  },
+  "T08_new_adapter_plugin_without_core_change": {
+   "pass": true,
+   "seconds": 14.7,
+   "detail": {
+    "plugin_loaded_from_config": true,
+    "auto_selected_engine_for_S4": "grad",
+    "frames_total": 150,
+    "core_edits": "n/a (no git)"
+   }
+  },
+  "T09_eligibility_and_no_silent_downgrade": {
+   "pass": true,
+   "seconds": 0.2,
+   "detail": {
+    "missing_capability_rejected": true,
+    "final_resolution_mismatch_rejected": true
+   }
+  },
+  "T10_duplicate_attempts": {
+   "pass": true,
+   "seconds": 13.6,
+   "detail": {
+    "identical_duplicate": "ignored",
+    "mismatched_duplicate": "flagged, verified output kept"
+   }
+  },
+  "T11_storage_budget": {
+   "pass": true,
+   "seconds": 0.2,
+   "detail": {
+    "refused_before_rendering": true
+   }
+  },
+  "T12_archive_durable": {
+   "pass": true,
+   "seconds": 13.2,
+   "detail": {
+    "master": "durable",
+    "visual": "durable",
+    "cheap_chunks_not_archived": 7
+   }
+  },
+  "T13_proxy_tier": {
+   "pass": true,
+   "seconds": 7.5,
+   "detail": {
+    "proxy_output": "320x180 @15fps, 68 frames",
+    "settings_actual_recorded": {
+     "codec": "ffv1/yuv444p",
+     "fps": 15.0,
+     "height": 180,
+     "scale": 0.5,
+     "width": 320
+    },
+    "proxy_and_final_keys_distinct": true
+   }
+  },
+  "T14_final_tier_refusal_and_delivered_output_probe": {
+   "pass": true,
+   "seconds": 1.9,
+   "detail": {
+    "refused": {
+     "scale": true,
+     "frame_step": true,
+     "fps": true,
+     "width": true
+    },
+    "master_probe": {
+     "width": 320,
+     "height": 180,
+     "fps": "30",
+     "frames": 60,
+     "streams": [
+      "video"
+     ],
+     "duration": 2.0
+    }
+   }
+  },
+  "T15_capability_spoof_refused": {
+   "pass": true,
+   "seconds": 0.5,
+   "detail": {
+    "unknown_capability": "refused",
+    "unevidenced_known_capability": "refused",
+    "theoretical_only_capability": "refused",
+    "evidence_bound_to_recipe": true,
+    "restrict_to_narrows": true
+   }
+  },
+  "T17_audio_longer": {
+   "pass": true,
+   "seconds": 6.3,
+   "detail": {
+    "require_exact": "refused",
+    "pad_silence": "refused (longer)",
+    "trim_audio": {
+     "frames": 60,
+     "audio_s": 2.0
+    },
+    "pad_or_trim": "ok"
+   }
+  },
+  "T18_audio_missing_required": {
+   "pass": true,
+   "seconds": 3.0,
+   "detail": {
+    "missing_file": "refused at plan",
+    "no_audio_stream": "refused at master",
+    "optional_absent": "video only"
+   }
+  },
+  "T19_wrong_final_frame_count_not_published": {
+   "pass": true,
+   "seconds": 1.2,
+   "detail": {
+    "visual_frames": 50,
+    "expected": 60,
+    "published": false,
+    "complete": false
+   }
+  },
+  "T20_archive_only_recovery": {
+   "pass": true,
+   "seconds": 1.8,
+   "detail": {
+    "status": "durable/restored",
+    "rerendered": 0,
+    "restored_copy_independent_inode": true
+   }
+  },
+  "T21_corrupt_archive_quarantined_then_rerender": {
+   "pass": true,
+   "seconds": 2.0,
+   "detail": {
+    "corrupt_archive": "quarantined",
+    "fallback": "re-mastered",
+    "content_identical": true
+   }
+  },
+  "T22_collector_integrity": {
+   "pass": true,
+   "seconds": 3.6,
+   "detail": {
+    "rejected_into_quarantine": {
+     "dir_vs_record_id": "rejected",
+     "declared_sha": "rejected",
+     "unexpected_task": "rejected",
+     "swapped_content": "rejected",
+     "dims_frames": "rejected",
+     "env_fingerprint": "rejected",
+     "schema": "rejected",
+     "incomplete": "rejected"
+    },
+    "valid_imported": 2,
+    "run_after_collect_rendered": 0
+   }
+  },
+  "T23_run_tasks_unknown_id": {
+   "pass": true,
+   "seconds": 0.8,
+   "detail": {
+    "unknown_id_exit": "non-zero",
+    "mixed_known_unknown": "refused entirely",
+    "known": "complete"
+   }
+  },
+  "T24_task_id_portability": {
+   "pass": true,
+   "seconds": 0.5,
+   "detail": {
+    "tasks_compared": 9,
+    "identical": true,
+    "crlf_scene_identical": true
+   }
+  },
+  "T25_temporal_adapter_refused": {
+   "pass": true,
+   "seconds": 0.1,
+   "detail": {
+    "temporal_adapter": "refused by planner"
+   }
+  },
+  "T26_task_timeout_kills_process_tree": {
+   "pass": true,
+   "seconds": 7.8,
+   "detail": {
+    "timeout_s": 6,
+    "wall_s": 6.7,
+    "killed_pids": 7,
+    "survivors": 0
+   }
+  },
+  "T27_concurrent_run_lock": {
+   "pass": true,
+   "seconds": 3.3,
+   "detail": {
+    "live_lock": "refused (exit 4)",
+    "stale_lock": "taken over",
+    "simultaneous_exit_codes": [
+     0,
+     4
+    ]
+   }
+  },
+  "T28_flagged_duplicate_blocks_complete": {
+   "pass": true,
+   "seconds": 2.0,
+   "detail": {
+    "flagged_blocks_complete": true,
+    "after_resolution": "complete"
+   }
+  },
+  "T29_free_disk_reserve_without_budget": {
+   "pass": true,
+   "seconds": 0.2,
+   "detail": {
+    "budget": null,
+    "reserve_enforced": true
+   }
+  },
+  "T30_workflow_inputs_not_interpolated": {
+   "pass": true,
+   "seconds": 0.0,
+   "detail": {
+    "run_blocks_with_expressions": 0,
+    "lockfile_pinned": {
+     "three": "0.187.0",
+     "playwright-core": "1.65.1"
+    }
+   }
+  }
+ },
+ "note": "merged from two parallel groups (A: T02-T30 except T16; B: evidence chain + Phase B/B2); G01 re-run after a final edit of tools/github_compat_run.py"
+}

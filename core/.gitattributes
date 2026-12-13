@@ -1,0 +1,3 @@
+# Keep bytes identical across OSes: render keys hash scene/renderer sources (line endings are also
+# normalised in code, see uc.util.sha256_text), and fixtures/expected outputs must not be rewritten.
+* -text

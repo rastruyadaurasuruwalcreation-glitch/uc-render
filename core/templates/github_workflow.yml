@@ -1,0 +1,66 @@
+# Universal Creator OS - optional GitHub Actions render backend (template, NOT active).
+# Use only with the user's authorization and within GitHub's acceptable-use terms
+# (hosted runners are for the repository's software project). Render chunks are uploaded as
+# short-lived artifacts (1 day) and imported with `uc collect`. Free-plan artifact storage is 500 MB
+# (GitHub billing docs): a bounded run is collected once after it ends; a live collector loop is
+# needed only when accrued artifacts approach that limit (docs/GITHUB_READINESS.md item 5).
+# Security: workflow inputs are NEVER interpolated into shell scripts. They reach steps only as
+# environment variables, are validated by regex in a dedicated step, and are passed as argv.
+# The ${{ }} expressions below appear only in `env:`, `with:` and `strategy:` (never inside `run:`).
+name: uc-render
+on:
+  workflow_dispatch:
+    inputs:
+      project: {description: "project manifest path inside the repo (relative)", required: true}
+      tier: {description: "proxy or final", required: true, default: "proxy"}
+      matrix: {description: "matrix JSON from `uc github-prepare`", required: true}
+permissions:
+  contents: read
+jobs:
+  render:
+    # pinned runner image (from the ChatGPT candidate): a moving 'latest' image changes tool builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(inputs.matrix) }}
+    env:
+      UC_PROJECT: ${{ inputs.project }}
+      UC_TIER: ${{ inputs.tier }}
+      UC_TASK_IDS: ${{ matrix.task_ids }}
+      UC_CONFIG: uc.config.github.json
+    steps:
+      # Fail-closed gate (merged from the ChatGPT candidate). Remove ONLY after the user authorizes remote
+      # execution and the prerequisites in docs/GITHUB_READINESS.md are met.
+      - name: Block unvalidated remote execution
+        shell: bash
+        run: |
+          echo "Remote backend not authorized/validated; see docs/GITHUB_READINESS.md" >&2
+          exit 1
+      - uses: actions/checkout@v4
+      - name: Validate inputs (regex; fail closed)
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$UC_PROJECT" =~ ^[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}\.json$ ]] || { echo "bad project path"; exit 1; }
+          [[ "$UC_PROJECT" != *..* && "$UC_PROJECT" != /* ]] || { echo "project path must be relative, no '..'"; exit 1; }
+          [[ "$UC_TIER" =~ ^(proxy|final)$ ]] || { echo "bad tier"; exit 1; }
+          [[ "$UC_TASK_IDS" =~ ^r_[0-9a-f]{24}(,r_[0-9a-f]{24}){0,499}$ ]] || { echo "bad task ids"; exit 1; }
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Install pinned tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          npm ci --prefix engine_env --ignore-scripts
+          npx --prefix engine_env playwright-core install chromium-headless-shell
+      - name: Render tasks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m uc --config "$UC_CONFIG" run-tasks "$UC_PROJECT" --tier "$UC_TIER" --task-ids "$UC_TASK_IDS" --export out/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "chunks-${{ matrix.batch }}", path: out/, retention-days: 1, if-no-files-found: warn}

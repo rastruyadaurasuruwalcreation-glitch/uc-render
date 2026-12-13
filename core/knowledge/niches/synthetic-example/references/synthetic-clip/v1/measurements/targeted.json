@@ -1,0 +1,83 @@
+{
+ "artifacts": {
+  "seq_01_S02": {
+   "columns": 4,
+   "frames": [
+    61,
+    67,
+    73,
+    79,
+    86,
+    92,
+    98,
+    104
+   ],
+   "path": "sequences/seq_01_S02.jpg",
+   "tile_width": 256
+  },
+  "sheet_S01": {
+   "columns": 3,
+   "frames": [
+    0,
+    12,
+    24,
+    35,
+    47,
+    59
+   ],
+   "path": "sheets/sheet_S01.jpg",
+   "tile_width": 256
+  },
+  "sheet_S02": {
+   "columns": 3,
+   "frames": [
+    60,
+    69,
+    78,
+    86,
+    95,
+    104
+   ],
+   "path": "sheets/sheet_S02.jpg",
+   "tile_width": 256
+  }
+ },
+ "extract_width": 640,
+ "kept_frames": {
+  "frames/f00035.png": 35,
+  "frames/f00086.png": 86
+ },
+ "method": "one streamed decode (same input options as the frames stage, so indices match) keeping only the targeted frames; xstack contact sheets (6 frames/shot, 3 columns) and sequence strips (8 frames, 4 columns) at 256 px tiles; text: morphological gradient + horizontal close + contour filter (aspect >= 1.8, height 6-60 px, fill >= 0.45) on each shot's mid frame",
+ "needs": "stdlib+ffmpeg (+opencv for text)",
+ "sequences": [
+  {
+   "artifact": "seq_01_S02",
+   "camera_compensated": false,
+   "frames": [
+    61,
+    104
+   ],
+   "mean_changed_area": 0.0043,
+   "peak_changed_area": 0.0043,
+   "shot": "S02",
+   "t_s": [
+    2.033,
+    3.5
+   ],
+   "threshold": 0.002
+  }
+ ],
+ "stage": "targeted",
+ "text_regions": {
+  "S01": {
+   "boxes_norm_xywh": [],
+   "frame": 35,
+   "text_like_regions": 0
+  },
+  "S02": {
+   "boxes_norm_xywh": [],
+   "frame": 86,
+   "text_like_regions": 0
+  }
+ }
+}

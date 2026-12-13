@@ -1,0 +1,10 @@
+blocked production validate: 1 ProductionRequirementError: blocking reference requirements: req1: mandatory requirement is not mapped to shots or the project
+
+direct remote worker bypass: 0 [w0] r_97ee2a69c9186402efda7196 C1#0 30f render 0.09s -> published
+{"rendered": 1, "failed": 0, "dup_mismatch": 0, "timeouts": 0, "workers": 1, "sessions": [{"worker": 0, "engine": "card", "start_s": 0.0}], "flagged": [], "complete": true, "states": {"r_97ee2a69c9186402efda7196": "rendered"}, "exported": 0}
+ 
+creative approval without render: 0 {"approved": true, "approval_id": "ap_1bd5b867643ee8f5a141", "kind": "creative_acceptance", "subject": "no-output-approval"}
+ 
+old waiver accepted for changed requirement: 0 roject": "waiver-test", "render_tasks": 2, "engines": ["card"], "niche": "synthetic-test", "reference_profiles": ["synthetic-ref@v2"], "mode": "production", "requirements": {"mode": "production", "mandatory_requirements": ["req1"], "bindings": [{"requirement": "req1", "statement": "different requirement", "capabilities": ["unsupported_new_capability"], "constraints": [], "status": "waived", "scope": "shots", "approval": "ap_3758ce95ae7d8d5c20c4"}], "blocking": [], "enforced": true, "ok": true}}
+ 
+existing staging file removed: True analyze exit: 1
