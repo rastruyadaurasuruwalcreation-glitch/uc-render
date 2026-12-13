@@ -44,7 +44,7 @@ jobs:
           print(json.dumps({"package_ok": r["package_ok"], "ready": r["ready"], "github": g, "expected": "exit 3, not ready", "pass": ok}))
           sys.exit(0 if ok else 1)
           PY
-      - name: Tamper tests (package: delete one file + change another; core: change plan.py + add a file; each must be named and stop)
+      - name: "Tamper tests (package - delete one file, change another; core - change plan.py, add a file; each named, stop)"
         run: python3 fork/package/tamper_test.py "fresh/${{ needs.build.outputs.name }}" --repo-dir fork --report tamper_report.json
       - uses: actions/upload-artifact@v4
         if: always()
