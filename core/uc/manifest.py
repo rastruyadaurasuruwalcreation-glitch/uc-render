@@ -45,9 +45,15 @@ class Manifest:
         ref = str(ref)
         if ref.startswith("root:"):
             name, _, rel = ref[5:].partition("/")
-            return (self.cfg.root(name) / rel).resolve()
-        p = Path(ref)
-        return p if p.is_absolute() else (self.dir / p).resolve()
+            base = self.cfg.root(name).resolve()
+        else:
+            base, rel = self.dir, ref
+        if Path(rel).is_absolute():
+            raise ManifestError(f"path {ref!r} is absolute; use a project-relative path or root:<name>/...")
+        p = (base / rel).resolve()
+        if p != base and base not in p.parents:      # also catches ../ and symlinks that leave the folder
+            raise ManifestError(f"path {ref!r} leaves {'root ' + name if ref.startswith('root:') else 'the project folder'}")
+        return p
 
     # ---------- validation ----------
     def validate(self):

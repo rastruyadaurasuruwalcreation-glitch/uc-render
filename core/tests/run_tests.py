@@ -13,6 +13,8 @@ from uc.manifest import Manifest, ManifestError
 from uc.store import Store
 from uc import plan as P
 from uc.util import read_json, content_hash
+from uc.adapters.threejs import ThreeJSAdapter
+TJV = ThreeJSAdapter.version     # threejs evidence in tests follows the adapter version
 
 BASE = Path(sys.argv[1]).resolve()
 RESULTS = {}
@@ -732,10 +734,10 @@ class TemporalCard(FFCardAdapter):
 def t26(tmp):
     cfg = env_for(tmp, {"limits": {"task_timeout_s": 6, "session_start_timeout_s": 120}})
     mp = make_project(tmp, "a")
-    hang = mp.parent / "hang.html"
+    hang = mp.parent / "hang" / "hang.html"; hang.parent.mkdir()      # scenes live in their own folder (R03)
     hang.write_text("<!doctype html><script>window.info={ready:true};window.renderFrame=()=>new Promise(()=>{});</script>")
     m = json.loads(mp.read_text())
-    m["engines"] = {"hang": {"adapter": "threejs", "scene": "hang.html", "native_resolution": [640, 360], "recipe": "test:hang"}}
+    m["engines"] = {"hang": {"adapter": "threejs", "scene": "hang/hang.html", "native_resolution": [640, 360], "recipe": "test:hang"}}
     m["shots"] = [{"id": "H1", "engine": "hang", "frames": [0, 19], "requires": [],
                    "data": {"timeline": "timeline.json", "params": "shot_params.json"}}]
     m["captions"] = None
@@ -939,7 +941,7 @@ def _promo(tmp, mechanism, kind="technical_mechanism", artifact=True):
     return ({"schema": "uc.promotion/1", "mechanism_id": "chunk-seam-psnr-check", "kind": kind,
              "description": "cut-aware PSNR seam check between render chunks",
              "mechanism": mechanism, "capability_ids": [],
-             "evidence": [{"adapter": "threejs", "adapter_version": "1.1.0", "test_id": "T01", "scene_or_recipe": "fixture:orbit",
+             "evidence": [{"adapter": "threejs", "adapter_version": TJV, "test_id": "T01", "scene_or_recipe": "fixture:orbit",
                            "evidence_level": "measured",
                            "artifact": {"path": "t13_result.json", "sha256": sha256_file(f) if artifact else "0" * 64}}],
              "source_scope": {"niche_id": "synthetic-test", "project": "fixture-a", "reference_profile": None},
@@ -968,13 +970,13 @@ def t34(tmp):
     return out
 
 
-T01_DEMO = [{"capability": "webgl3d", "adapter": "threejs", "adapter_version": "1.1.0", "recipe": "fixture:orbit"}]
+T01_DEMO = [{"capability": "webgl3d", "adapter": "threejs", "adapter_version": TJV, "recipe": "fixture:orbit"}]
 
 
 def _results_doc(path, entries, versions=None):
     """A uc.test_results/1 document (the format tests/run_tests.py --out writes)."""
     path.write_text(json.dumps({"schema": "uc.test_results/1", "uc_version": "test",
-                                "impl_versions": versions or {"threejs": "1.1.0", "ffcard": "1.1.0"}, "results": entries}))
+                                "impl_versions": versions or {"threejs": TJV, "ffcard": "1.1.0"}, "results": entries}))
     return path
 
 
@@ -1082,7 +1084,7 @@ def b01(tmp):
     r, j = _validate(cfg, ma)
     assert r.returncode == 0 and j["requirements"]["ok"], r.stderr
     row = j["requirements"]["bindings"][0]
-    assert row["status"] == "satisfied" and row["engines"]["S1"]["adapter"] == "threejs 1.1.0" and row["engines"]["S1"]["evidence"]["webgl3d"] == ["T01"]
+    assert row["status"] == "satisfied" and row["engines"]["S1"]["adapter"] == f"threejs {TJV}" and row["engines"]["S1"]["evidence"]["webgl3d"] == ["T01"]
     out["threejs_shots"] = "satisfied (demonstrated webgl3d, T01 evidence)"
     r4 = uc(cfg, "approve", "--kind", "creative_acceptance", "--project", str(ma), "--statement", "SYNTHETIC", check=False)
     assert r4.returncode == 2 and "--user-decision" in r4.stderr
@@ -1126,7 +1128,7 @@ def b02(tmp):
     e = json.loads(json.dumps(good)); e["evidence"][0]["artifact"] = {"path": "unrelated.txt", "sha256": sha256_file(unrelated)}
     out["unrelated_checksummed_file"] = refused(e, "is not referenced by the recorded result of T01")
     e = json.loads(json.dumps(good)); e["evidence"][0]["adapter_version"] = "9.9"
-    out["wrong_adapter_version"] = refused(e, "registered at version 1.1.0")
+    out["wrong_adapter_version"] = refused(e, f"registered at version {TJV}")
     e = json.loads(json.dumps(good)); e["evidence"][0]["test_id"] = "T02"
     out["failed_test"] = refused(e, "no passing result recorded")
     other = _results_doc(tmp / "r2.json", json.loads(res.read_text())["results"], {"threejs": "1.0.0", "ffcard": "1.0.0"})
@@ -1316,7 +1318,7 @@ def _prod_project(tmp, cfg, pid, engines="threejs", bindings=None, audio=True):
 
 @test("A05_orbit_render_camera_motion_evidence")
 def a05(tmp):
-    """Evidence for registry record camera_motion/threejs 1.1.0/fixture:orbit: the analyzer measures the engine's own output."""
+    """Evidence for registry record camera_motion/threejs <current version>/fixture:orbit: the analyzer measures the engine's own output."""
     cfg = env_for(tmp); mp = make_project(tmp)
     assert last_json(uc(cfg, "run", str(mp)).stdout)["complete"]
     c, m, st, pl = plan_of(cfg, mp)
@@ -1349,7 +1351,7 @@ def a04(tmp):
     row = {b["requirement"]: b for b in j["requirements"]["bindings"]}
     assert row["req_camera_S01"]["engines"]["S1"]["evidence"] == {"camera_motion": ["A05"]} and row["req_camera_S01"]["engines"]["S1"]["recipe"] == "fixture:orbit"
     assert row["req_soundtrack"]["status"] == row["req_format"]["status"] == "satisfied"
-    out["threejs"] = "accepted: S1 -> threejs 1.1.0 fixture:orbit (camera_motion evidence A05); soundtrack + format bound at project level"
+    out["threejs"] = f"accepted: S1 -> threejs {TJV} fixture:orbit (camera_motion evidence A05); soundtrack + format bound at project level"
     r, j = _validate(cfg, _prod_project(tmp, cfg, "unmapped", bindings=[{"requirement": "req_camera_S01", "scope": "shots", "shots": ["S1"]}], audio=False))
     assert r.returncode == 1 and "req_soundtrack: mandatory requirement is not mapped" in r.stderr and "req_format: mandatory requirement is not mapped" in r.stderr
     out["unmapped"] = "blocking: req_soundtrack, req_format"

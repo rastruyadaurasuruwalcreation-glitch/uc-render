@@ -151,7 +151,7 @@ def check(manifest, cfg, ctx, tier="final"):
                 if sid not in sel_cache:
                     try:
                         n, prof, ad = P.select_engine(m, shots[sid], tier_s, cfg)
-                        demo = reg.demonstrated(ad, prof, m)
+                        demo = reg.demonstrated(ad, prof, m, shots[sid])
                         sel_cache[sid] = {"engine": n, "adapter": ad.name, "adapter_version": ad.version,
                                           "recipe": reg.recipe_of(ad, prof), "demo": demo}
                     except ManifestError as e:

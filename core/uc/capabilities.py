@@ -12,7 +12,7 @@ registries named in the config (`capability_registries`), e.g. for plugins after
 evidence tests. A project manifest can never add evidence."""
 import json
 from pathlib import Path
-from .util import sha256_text
+from .util import sha256_text, tree_sha
 from .jsonschema_lite import check
 
 PACKAGE_REGISTRY = Path(__file__).resolve().parents[1] / "registry" / "capability_registry.json"
@@ -55,20 +55,56 @@ class Registry:
                     return False
             except OSError:
                 return False
+        if rec.get("scene_tree_sha256"):     # pins the scene's whole folder (imported modules, assets), not only its html
+            scene = profile.get("scene")
+            try:
+                if not scene or tree_sha(manifest.resolve(scene).parent) != rec["scene_tree_sha256"]:
+                    return False
+            except OSError:
+                return False
         return True
 
-    def demonstrated(self, adapter, profile, manifest):
-        """{capability: [evidence records]} demonstrated for this adapter+version+recipe(+scene)."""
+    @staticmethod
+    def limit_reasons(rec, manifest, shot):
+        """Why a record's demonstrated limits do not cover this shot ([] = covered). Undeclared shot facts fail closed."""
+        lim, out, why = rec.get("limits") or {}, manifest.output, []
+        if "max_width" in lim and out["width"] > lim["max_width"] or "max_height" in lim and out["height"] > lim["max_height"]:
+            why.append(f"output {out['width']}x{out['height']} exceeds demonstrated {lim.get('max_width')}x{lim.get('max_height')}")
+        if "max_fps" in lim and out["fps"] > lim["max_fps"]:
+            why.append(f"fps {out['fps']} exceeds demonstrated {lim['max_fps']}")
+        if "max_motion_w_per_frame" in lim:
+            mv = (shot or {}).get("motion_w_per_frame")
+            if mv is None or mv > lim["max_motion_w_per_frame"]:
+                why.append(f"shot motion {mv} W/frame not within demonstrated {lim['max_motion_w_per_frame']} (undeclared = refused)")
+        if lim.get("excludes_features"):
+            feats = (shot or {}).get("features")
+            bad = sorted(set(feats or []) & set(lim["excludes_features"])) if feats is not None else ["<features undeclared>"]
+            if bad:
+                why.append(f"shot features {bad} are outside the demonstrated scope")
+        return why
+
+    def demonstrated(self, adapter, profile, manifest, shot=None):
+        """{capability: [evidence records]} demonstrated for this adapter+version+recipe(+scene), within each record's limits."""
         out = {}
         for rec in self.evidence:
-            if self._matches(rec, adapter, profile, manifest):
+            if self._matches(rec, adapter, profile, manifest) and not self.limit_reasons(rec, manifest, shot):
                 out.setdefault(rec["capability"], []).append(rec)
         return out
 
-    def effective(self, adapter, profile, manifest):
+    def limit_report(self, adapter, profile, manifest, shot, caps):
+        """For capabilities in caps: why evidence that matches this adapter/recipe does not cover the shot."""
+        return [f"{r['capability']} ({r['test_id']}): {w}" for r in self.evidence if r["capability"] in caps
+                and self._matches(r, adapter, profile, manifest) for w in self.limit_reasons(r, manifest, shot)]
+
+    def cost(self, adapter, profile, manifest, shot=None):
+        """Measured seconds/frame for this profile (max over its matching records that carry one), or None if unmeasured."""
+        v = [r["s_per_frame"] for recs in self.demonstrated(adapter, profile, manifest, shot).values() for r in recs if "s_per_frame" in r]
+        return max(v) if v else None
+
+    def effective(self, adapter, profile, manifest, shot=None):
         """Returns (capabilities usable for eligibility, errors). Errors refuse the profile."""
         errors = []
-        demo = self.demonstrated(adapter, profile, manifest)
+        demo = self.demonstrated(adapter, profile, manifest, shot)
         for c in profile.get("provides", []):
             if c not in self.caps:
                 errors.append(f"unknown capability declared in profile: {c} (not in any capability registry)")

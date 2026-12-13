@@ -6,16 +6,18 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 import { pathToFileURL } from 'node:url';
 const [scene, nm, W, H] = process.argv.slice(2);
 const pw = await import(pathToFileURL(path.join(nm, 'playwright-core', 'index.mjs')).href);
-const ROOT = path.dirname(path.resolve(scene)); const SCENE = path.basename(scene);
+const ROOT = path.dirname(path.resolve(scene)); const SCENE = path.basename(scene); const NM = path.resolve(nm);
+// containment by path segments, not string prefix (/a/sc must not admit /a/sc2/...)
+const inside = (base, p) => { const r = path.relative(base, p); return r === '' || (!r.startsWith('..') && !path.isAbsolute(r)); };
 let dataDir = null;
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json' };
 const srv = http.createServer((q, r) => {
   const u = decodeURIComponent(q.url.split('?')[0]);
   let p;
-  if (u.startsWith('/node_modules/')) p = path.join(nm, u.slice('/node_modules/'.length));
+  if (u.startsWith('/node_modules/')) p = path.join(NM, u.slice('/node_modules/'.length));
   else if (dataDir && fs.existsSync(path.join(dataDir, path.basename(u))) && u.split('/').length === 2) p = path.join(dataDir, path.basename(u));
   else p = path.join(ROOT, u);
-  const okRoot = p.startsWith(ROOT) || p.startsWith(path.resolve(nm)) || (dataDir && p.startsWith(dataDir));
+  const okRoot = inside(ROOT, p) || inside(NM, p) || (dataDir && inside(dataDir, p));
   if (!okRoot || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-store' });
   fs.createReadStream(p).pipe(r);
@@ -25,7 +27,7 @@ const port = srv.address().port;
 const t0 = Date.now();
 const browser = await pw.chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const launch_ms = Date.now() - t0;
-process.stdout.write(JSON.stringify({ ready: true, launch_ms }) + '\n');
+process.stdout.write(JSON.stringify({ ready: true, launch_ms, port }) + '\n');
 const rl = readline.createInterface({ input: process.stdin });
 for await (const line of rl) {
   if (!line.trim()) continue;

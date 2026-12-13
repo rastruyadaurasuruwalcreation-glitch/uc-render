@@ -1,21 +1,27 @@
 """Three.js adapter: drives any scene HTML that exposes window.info.ready and
 window.renderFrame(i) -> {url: PNG dataURL}. Per-frame state comes from data files
 served at the scene's own URLs (data_routes), sliced to the task's frame range."""
-import json, os, queue, re, subprocess, threading, time
+import json, os, queue, re, struct, subprocess, threading, time
 from pathlib import Path
 from .base import EngineAdapter, Session, AdapterError, TaskTimeout
-from ..util import sha256_text, hash_obj, kill_tree
+from ..util import sha256_text, hash_obj, kill_tree, tree_sha
 
 
 class ThreeJSAdapter(EngineAdapter):
     name = "threejs"
-    version = "1.1.0"   # 1.1.0: portable fingerprint, per-task timeout, process-tree cleanup
+    version = "1.2.0"   # 1.2.0: scene-folder fingerprint, contained file server, native proxy (opt-in), frame size check
     engine_capabilities = frozenset({"webgl3d", "pbr_materials", "instancing", "postfx_bloom_dof",
                               "subframe_motion_blur", "cpu_only"})
     temporal = False  # stateless per frame: frame i depends only on timeline[i]
 
     def native(self, profile):
         return tuple(profile.get("native_resolution", [1280, 720]))
+
+    def render_size(self, profile, tier):
+        """Pixels the browser renders. proxy_native scenes (sized from the viewport) render a scaled tier at its own size
+        instead of full size + downscale; everything else renders native."""
+        w, h = self.native(profile); sc = (tier or {}).get("scale", 1.0)
+        return (int(w * sc), int(h * sc)) if profile.get("proxy_native") and sc != 1.0 else (w, h)
 
     def output_reasons(self, profile, tier, output):
         w, h = self.native(profile)
@@ -37,6 +43,9 @@ class ThreeJSAdapter(EngineAdapter):
     def fingerprint(self, profile, manifest):
         nm = self._nm()
         scene = manifest.resolve(profile["scene"])
+        if scene.parent == manifest.dir or scene.parent in manifest.dir.parents:
+            raise AdapterError(f"scene {profile['scene']} must live in its own folder (not the project folder or above): "
+                               "its whole folder is fingerprinted so imported modules and assets re-key renders")
         env = self.cfg.env()
         browsers = env.get("PLAYWRIGHT_BROWSERS_PATH")
         # build directory NAMES only (e.g. chromium_headless_shell-1255): versions, never machine paths
@@ -46,8 +55,8 @@ class ThreeJSAdapter(EngineAdapter):
                 "renderer_js_sha": sha256_text(Path(__file__).with_name("threejs_render.mjs"))[:16],
                 "three": json.loads((nm / "three" / "package.json").read_text())["version"],
                 "playwright_core": json.loads((nm / "playwright-core" / "package.json").read_text())["version"],
-                "browser_builds": brev, "scene_sha": sha256_text(scene),
-                "native_resolution": list(self.native(profile))}
+                "browser_builds": brev, "scene_sha": sha256_text(scene), "scene_tree_sha": tree_sha(scene.parent),
+                "native_resolution": list(self.native(profile)), "proxy_native": bool(profile.get("proxy_native"))}
 
     def _load_data(self, shot, manifest):
         data = shot.get("data", {})
@@ -78,14 +87,14 @@ class ThreeJSAdapter(EngineAdapter):
         (Path(data_dir) / "shot_params.json").write_text(json.dumps({key: params.get(key, {})} if params else {}))
 
     def open_session(self, profile, manifest, tier):
-        return ThreeJSSession(self, profile, manifest)
+        return ThreeJSSession(self, profile, manifest, tier)
 
 
 class ThreeJSSession(Session):
     """One node+browser process tree per session. The node process starts in its own session/process
     group; on timeout, failure, close or interpreter exit the whole tree (browser included) is killed."""
-    def __init__(self, ad, profile, manifest):
-        w, h = ad.native(profile)
+    def __init__(self, ad, profile, manifest, tier=None):
+        w, h = self.size = ad.render_size(profile, tier)
         cmd = [ad.cfg.node, str(Path(__file__).with_name("threejs_render.mjs")),
                str(manifest.resolve(profile["scene"])), str(ad._nm()), str(w), str(h)]
         t0 = time.time()
@@ -132,6 +141,15 @@ class ThreeJSSession(Session):
         r = json.loads(line)
         if not r.get("ok"):
             raise AdapterError("render errors: " + "; ".join(r.get("errors", []))[:1500])
+        pngs = sorted(Path(frames_dir).glob("f_*.png"))
+        if len(pngs) != len(task["frames"]):
+            raise AdapterError(f"renderer wrote {len(pngs)} frames, task has {len(task['frames'])}")
+        for p in pngs:                       # every frame must be exactly the size this session renders
+            with open(p, "rb") as f:
+                head = f.read(24)
+            if head[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">II", head[16:24]) != self.size:
+                got = struct.unpack(">II", head[16:24]) if head[:8] == b"\x89PNG\r\n\x1a\n" else "not a PNG"
+                raise AdapterError(f"frame {p.name} is {got}, expected {self.size[0]}x{self.size[1]}")
         return {"setup_s": r.get("setup_ms", 0) / 1000,
                 "frame_wall_s": [f["wall_ms"] / 1000 for f in r["frames"]]}
 

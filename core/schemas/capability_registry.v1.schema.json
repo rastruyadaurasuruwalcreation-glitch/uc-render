@@ -19,6 +19,11 @@
     "test_id": {"type": "string", "minLength": 2}, "scene_or_recipe": {"type": "string", "minLength": 3},
     "scene_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "evidence_level": {"enum": ["measured", "observed", "inferred", "unknown"]},
-    "note": {"type": "string"}}}
+    "note": {"type": "string"},
+    "s_per_frame": {"type": "number", "exclusiveMinimum": 0},
+    "scene_tree_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "limits": {"type": "object", "additionalProperties": false, "properties": {
+     "max_width": {"type": "integer"}, "max_height": {"type": "integer"}, "max_fps": {"type": "number"},
+     "max_motion_w_per_frame": {"type": "number"}, "excludes_features": {"type": "array", "items": {"type": "string"}}}}}}
  }
 }

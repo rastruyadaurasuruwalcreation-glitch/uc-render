@@ -22,12 +22,13 @@ def registry(cfg):
 
 
 def select_engine(manifest, shot, tier, cfg):
-    """Mandatory-capability filter over DEMONSTRATED capabilities. Explicit engine must be eligible;
-    'auto' takes the first eligible profile in manifest order (the project's recipe preference)."""
+    """Mandatory-capability filter over DEMONSTRATED capabilities (within their recorded limits). Explicit engine must be
+    eligible; 'auto' takes the eligible profile with the lowest measured s/frame, unmeasured ones after it, ties and
+    unmeasured in manifest order (the project's recipe preference)."""
     requires = shot.get("requires", [])
     names = list(manifest.engines) if shot.get("engine") == "auto" else [shot["engine"]]
     reg = registry(cfg)
-    rejected = {}
+    rejected, ok_list = {}, []
     for n in names:
         prof = manifest.engines[n]
         ad = A.get(prof["adapter"], cfg)
@@ -35,11 +36,16 @@ def select_engine(manifest, shot, tier, cfg):
             rejected[n] = [f"adapter {ad.name} is temporal (frame depends on earlier frames); refused: "
                            "overlap/state baking is not implemented"]
             continue
-        caps, errors = reg.effective(ad, prof, manifest)
+        caps, errors = reg.effective(ad, prof, manifest, shot)
         ok, why = ad.eligible(prof, requires, tier, manifest.output, demonstrated=caps, errors=errors)
         if ok:
-            return n, prof, ad
-        rejected[n] = why
+            ok_list.append((n, prof, ad))
+        else:
+            rejected[n] = why + reg.limit_report(ad, prof, manifest, shot, set(requires) - set(caps))
+    if ok_list:
+        costs = [reg.cost(ad, prof, manifest, shot) for _, prof, ad in ok_list]
+        i = min(range(len(ok_list)), key=lambda k: (costs[k] is None, costs[k] or 0, k))
+        return ok_list[i]
     raise ManifestError(f"shot {shot['id']}: no eligible engine. Rejections: {json.dumps(rejected)}")
 
 

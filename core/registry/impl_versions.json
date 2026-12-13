@@ -3,14 +3,14 @@
  "note": "T37: if a listed source changes, its version string must change (re-keys outputs) and this file must be regenerated with tests/impl_versions.py --update. Line endings are normalised.",
  "groups": {
   "adapter:threejs": {
-   "version": "1.1.0",
+   "version": "1.2.0",
    "files": [
     "uc/adapters/threejs.py",
     "uc/adapters/threejs_render.mjs"
    ],
    "sha256": {
-    "uc/adapters/threejs.py": "bc4c579c6f9c6ca6c8cbdb6f24cd7a07512224137c66efdabd9ff86bb194fadc",
-    "uc/adapters/threejs_render.mjs": "c368a9982ae805e0df5387645c9704b9739ee082c75bc2d413a46b2801184a46"
+    "uc/adapters/threejs.py": "291cda52a6436f90e9f80c47498c62b9d4279e017f7e66feef0a20458f7c2cca",
+    "uc/adapters/threejs_render.mjs": "af626f4b30ada660bcc0682e35ca9aa5a8498b07ad9d187363489360fc4c675c"
    }
   },
   "adapter:ffcard": {

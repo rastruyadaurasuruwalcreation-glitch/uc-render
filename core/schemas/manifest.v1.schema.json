@@ -186,7 +186,9 @@
       "maxItems": 2,
       "description": "[first, last] inclusive; shots are contiguous"
      },
-     "requires": {
+     "motion_w_per_frame": {"type": "number", "description": "largest on-screen motion per frame, in frame widths (checked against evidence limits)"},
+      "features": {"type": "array", "items": {"type": "string"}, "description": "visual features of the shot (checked against evidence excludes_features)"},
+      "requires": {
       "type": "array",
       "items": {
        "type": "string"

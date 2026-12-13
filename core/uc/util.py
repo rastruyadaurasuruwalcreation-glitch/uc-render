@@ -152,3 +152,12 @@ def sha256_text(p):
     checkout (git autocrlf) yields the same render key as Linux."""
     data = Path(p).read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
     return hashlib.sha256(data).hexdigest()
+
+
+def tree_sha(d):
+    """One checksum over every file under folder d (relative path + line-ending-normalised content), sorted;
+    caches and VCS folders skipped. Fingerprints a scene with everything it can load."""
+    d = Path(d); h = hashlib.sha256()
+    for p in sorted(x for x in d.rglob("*") if x.is_file() and not ({"__pycache__", ".git", "node_modules"} & set(x.relative_to(d).parts))):
+        h.update(p.relative_to(d).as_posix().encode() + b"\0" + sha256_text(p).encode() + b"\n")
+    return h.hexdigest()
