@@ -207,6 +207,25 @@ def r07(tmp):
     sys.path.insert(0, str(UC / "tools")); import gh_render_run as G
     bad = [f for f in files if not any(f == o or f.startswith(o) for o in G.OWN)]
     assert not bad and not any(o.startswith(".github") for o in G.OWN), (bad, G.OWN)
+    # a symbolic link (file or folder) to a private file never enters the upload set
+    secret = tmp / "private_secret.txt"; secret.write_text("PRIVATE-REFERENCE-NOTES")
+    (tmp / "private_dir").mkdir(); (tmp / "private_dir" / "notes.txt").write_text("PRIVATE")
+    for kind, target in (("file", secret), ("dir", tmp / "private_dir")):
+        mpl = _orbit_project(tmp, f"link{kind}", lambda m: None)
+        (mpl.parent / "scenes" / f"leak_{kind}").symlink_to(target)
+        outl = tmp / f"gh_{kind}"
+        rl = subprocess.run([sys.executable, str(UC / "tools" / "gh_render_run.py"), "prepare", "--project", str(mpl), "--plan", str(plan),
+                             "--out", str(outl)], capture_output=True, text=True, cwd=str(UC))
+        assert rl.returncode != 0 and "symbolic link" in rl.stderr, (kind, rl.returncode, rl.stderr[-400:])
+        leaked = [x for x in outl.rglob("*") if x.is_file() and b"PRIVATE" in x.read_bytes()] if outl.exists() else []
+        assert not leaked, leaked
+    # a symlinked data file (timeline) is refused too
+    mpd = _orbit_project(tmp, "linkdata", lambda m: None)
+    tl = next(v for s in json.loads(mpd.read_text())["shots"] for k, v in s.get("data", {}).items() if k == "timeline")
+    (mpd.parent / tl).unlink(); (mpd.parent / tl).symlink_to(secret)
+    rd = subprocess.run([sys.executable, str(UC / "tools" / "gh_render_run.py"), "prepare", "--project", str(mpd), "--plan", str(plan),
+                         "--out", str(tmp / "gh_data")], capture_output=True, text=True, cwd=str(UC))
+    assert rd.returncode != 0 and "symbolic link" in rd.stderr, rd.stderr[-400:]
     # repository asset rule: a declared original asset of a project passes; undeclared media and references fail
     import check_repo as CR
     rp = tmp / "repo"; pd = rp / "core" / "examples" / "p1"; (pd / "tex").mkdir(parents=True)
@@ -216,7 +235,8 @@ def r07(tmp):
     probs = CR.media_problems(rp)
     assert probs == ["core/examples/p1/reference.mp4: media file not declared as an original asset",
                      "core/examples/p1/tex/undeclared.png: media file not declared as an original asset"], probs
-    return {"upload_files": len(files), "owned_prefixes": list(G.OWN), "declared_asset": "pass", "undeclared/reference": "refused"}
+    return {"upload_files": len(files), "owned_prefixes": list(G.OWN), "declared_asset": "pass", "undeclared/reference": "refused",
+            "symlink_file/dir/data_to_private": "refused, nothing copied"}
 
 
 @test("R08_registry_never_shared_between_configs")
