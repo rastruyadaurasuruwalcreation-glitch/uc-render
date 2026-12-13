@@ -33,10 +33,10 @@ jobs:
         with: {path: fork}
       - name: Install check (fresh context, NO GitHub credentials -> package ok but must NOT report ready)
         run: |
-          set -uo pipefail
           cd fresh && unzip -q "${{ needs.build.outputs.name }}.zip" && cd ..
-          python3 "fresh/${{ needs.build.outputs.name }}/verify_install.py" --package-dir "fresh/${{ needs.build.outputs.name }}" --repo-dir fork --repo "$GITHUB_REPOSITORY" --report install_report.json
-          code=$?; echo "verify exit code: $code"
+          code=0
+          python3 "fresh/${{ needs.build.outputs.name }}/verify_install.py" --package-dir "fresh/${{ needs.build.outputs.name }}" --repo-dir fork --repo "$GITHUB_REPOSITORY" --report install_report.json || code=$?
+          echo "verify exit code: $code"
           python3 - "$code" <<'PY'
           import json, sys
           r = json.load(open("install_report.json")); g = r["stages"]["github"]
