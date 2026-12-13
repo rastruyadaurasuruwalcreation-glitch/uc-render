@@ -19,6 +19,10 @@
 | No credentials cannot report readiness | same run: package_ok true, ready false, GET /user 401, exit 3 |
 | An authorised connection reports readiness | Hark run of that artifact against this repo with the owner's connection: package_ok true, ready true, push true, 3 workflows active (Actions-permissions endpoint 403 for the fine-grained token, so Actions is inferred from active workflows) |
 
+## Checker correction 2 (ChatGPT recheck of 43a1a4a9)
+- Uploader followed symbolic links: `gh_render_run.py prepare` now refuses any link in a scene folder or on a copied path, and any file whose real path leaves the project; copies never follow links. R07 extended (link to a private file, to a private folder, and a linked timeline: all refused, nothing copied). Evidence: see the tests-first branch `step1c/tests-first` (R07 fails on 43a1a4a9) and the CI run of the commit after it.
+- `uc-production` skill now separates built QC from planned QC, matching docs/GUIDE.md.
+
 ## Regression tests (R01-R08, `core/tests/regression_tests.py`)
 - R01 capability limits: evidence can carry `limits`; a shot outside them, or with undeclared motion/features, is refused (the velocity-blur-on-fast-rotation failure of 12 Dec).
 - R02 auto engine: lowest measured `s_per_frame` wins; unmeasured after, manifest order on ties.

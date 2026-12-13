@@ -44,6 +44,9 @@ def prepare(a):
     for e in m["engines"].values():          # the whole scene folder: it is all fingerprinted (threejs >= 1.2.0)
         if "scene" in e and not e["scene"].startswith("root:"):
             sd = (pd / e["scene"]).parent
+            links = [p.relative_to(pd).as_posix() for p in sorted(sd.rglob("*")) if p.is_symlink()]
+            if links:                        # a link could pull a private file into the public upload (and rglob skips linked dirs)
+                raise CompatError(f"symbolic link in scene folder (refused): {', '.join(links)}")
             keep += [p.relative_to(pd).as_posix() for p in sorted(sd.rglob("*")) if p.is_file() and "__pycache__" not in p.parts]
     for s in m["shots"]:
         keep += [v for k, v in s.get("data", {}).items() if k in ("timeline", "params")]
@@ -52,7 +55,11 @@ def prepare(a):
     for rel in dict.fromkeys(keep):
         if rel.startswith("root:") or Path(rel).is_absolute() or ".." in Path(rel).parts:
             raise CompatError(f"project file {rel} is not project-relative (refused)")
-        (dst / rel).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(pd / rel, dst / rel)
+        src = pd / rel                       # no link anywhere on the path, and the real file stays inside the project
+        if any((pd / Path(*Path(rel).parts[:i + 1])).is_symlink() for i in range(len(Path(rel).parts))) or \
+                pd.resolve() not in src.resolve().parents:
+            raise CompatError(f"project file {rel} is a symbolic link or resolves outside the project (refused)")
+        (dst / rel).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(src, dst / rel, follow_symlinks=False)
     shutil.copy2(a.plan, dst / "execution_plan.json")
     cfg = json.loads((UC / "uc.config.github.json").read_text())
     regs = []

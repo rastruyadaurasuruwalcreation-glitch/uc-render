@@ -13,7 +13,7 @@ Precondition: the niche passed the uc-learning executability gate. If not, stop 
 3. **Validate and plan:** `python3 -m uc --config <cfg> validate <project.json>` then `plan`. Unsupported features stop here.
 4. **Authorize:** the operator's go-ahead becomes an approved execution plan (`uc approve --kind execution_plan`).
 5. **Render on GitHub:** `core/tools/gh_render_run.py prepare|start|finish` (uploads only the project; the repository's `core/` is the only core; batches are cost-balanced; the remote task-id gate fails closed).
-6. **Finish and QC:** `uc run` / finish: frame count, constant fps, black/frozen frames, seams, loudness target, caption sync.
+6. **Finish and QC:** `uc run` / finish. Built in the core today: concat of verified chunks, cut-aware seam check, master mux, probe of every output (frame count, fps, size, streams, duration). **Planned, not built:** black/frozen-frame detection, loudness check against the target, caption sync check; until they exist, report them as not checked, never as passed.
 7. **Review:** Hark compares against `style_profile.json` and `owner_criteria.md`, with evidence; the maker never passes their own work.
 8. **Operator judgement:** like/dislike. Record it in `judgements.jsonl` with reasons, then change the profile or templates.
 9. **Corrections:** edit only what changed; the store re-renders only tasks whose inputs changed.
