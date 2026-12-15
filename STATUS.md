@@ -1,4 +1,14 @@
-# STATUS (13 Dec 2026, Step 1 + checker corrections)
+# STATUS (15 Dec 2026: M1 asset stage added; Step 1 + checker corrections below)
+
+## M1 asset stage (15 Dec 2026, owner-approved)
+| Claim | Evidence |
+|---|---|
+| Spec-driven character builder in the canonical core: `core/schemas/character.v1` (+ `set.v1` skeleton, `asset_manifest.v1`), `core/stages/asset_blender/` (stage.py host side, stdlib; blender_build.py MIT), specs `core/specs/examples/` | commit 02f32db5 |
+| Suite green with 3 new Blender-free tests (U01 schema, U02 cache identity, U03 manifest + rebuild skip + fail-closed) | CI run 49578688636 (branch `m1/asset-stage`): 66/66; main fast-forwarded to the same commit |
+| Pinned Blender 4.5.18 LTS (official x64 tarball, sha256 in `core/engine_env/blender_pin.json`) installs, verifies and renders headless on ubuntu-latest | uc-asset-build runs 49579490592 (variant, preview 640x360: success, render 11.9 s, peak RSS 751 MB) and 49580028958 (tongue, smoke 1920x1080, 96 spp + OIDN: success, body 271 s + shadow 94 s, peak RSS 2333 MB, install 11.3 s, job ~6 min); `stage.py verify` passed in both |
+| Variant built by the same code with zero code change (proportions, colour, ribs, capsule feet) | run 49579490592 |
+
+UNVERIFIED / limits: not wired into the shot planner (contract + TODO M3 in `core/stages/asset_blender/README.md`); look judged by Hark only (owner judgement pending); anchors sit on the subdivision cage; renders are not claimed bit-identical across runs (cache key is input-based); the `tests-first` red run was not made separately for M1.
 
 ## Proven (with evidence)
 | Claim | Evidence |
