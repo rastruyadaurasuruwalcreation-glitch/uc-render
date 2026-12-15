@@ -246,6 +246,7 @@ def make_material(name, rec, layers, seed):
         bsdf.inputs["Coat Roughness"].default_value = c["roughness"]
     if wet is None: bsdf.inputs["Coat Weight"].default_value = c["weight"]
     else: Lk.new(math_("MULTIPLY", math_("ADD", math_("MULTIPLY", wet, 0.7), 0.3), c["weight"]), bsdf.inputs["Coat Weight"])
+    bsdf.inputs["Specular IOR Level"].default_value = rec.get("specular", 0.5)   # low under a wet coat: no milky base sheen
     bsdf.inputs["Transmission Weight"].default_value = rec.get("transmission", 0.0)
     if "emission" in rec:
         bsdf.inputs["Emission Color"].default_value = (*rec["emission"]["color"], 1.0)
@@ -309,13 +310,14 @@ def rig_soft3pt_v1(H, C):
 
 
 def rig_soft_wet_v2(H, C):
-    """Shared rig for characters AND sets (M2). High soft key (short contact shadow), a broad dim sheen card just above
+    """Shared rig for characters AND sets (M2). High soft key (short contact shadow), a broad glossy-only sheen card near
     the camera whose reflection spreads a wet sheen across camera-facing surfaces, soft fill, and a rim that lights edges
     but casts no shadow (no long shadow towards the camera)."""
     E = 220.0 * (H / 1.2) ** 2
     def at(d, k): return C + Vector(d).normalized() * k * H
     area("key", at((-0.45, -0.75, 1.0), 3.0), C, 1.1 * H, 1.1 * H, 1.15 * E)
-    sh = area("sheen", at((0.05, -1.0, 0.32), 3.4), C, 3.0 * H, 1.4 * H, 3.0 * E, shadow=False)
+    # card at -5 deg elevation: with the camera ~8 deg above, its mirror reflection lands on near-vertical camera-facing surfaces
+    sh = area("sheen", at((0.0, -1.0, -0.09), 3.4), C, 3.0 * H, 2.2 * H, 2.4 * E, shadow=False)
     sh.visible_diffuse = False                      # reflections only: a wet sheen without flattening the shading
     area("fill", at((1.1, -0.8, 0.15), 3.2), C, 2.2 * H, 2.2 * H, 0.05 * E)
     area("rim", at((0.6, 1.1, 0.8), 2.6), C, 0.6 * H, 1.6 * H, 1.1 * E, shadow=False)

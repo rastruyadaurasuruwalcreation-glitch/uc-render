@@ -632,6 +632,12 @@
        "minimum": 0
       }
      }
+    },
+    "specular": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1,
+     "description": "base-layer specular level (Principled 'Specular IOR Level', default 0.5)"
     }
    }
   },

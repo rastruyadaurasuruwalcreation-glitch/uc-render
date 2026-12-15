@@ -49,7 +49,7 @@
     "stages/asset_blender/composite.py"
    ],
    "sha256": {
-    "stages/asset_blender/blender_build.py": "6e2d936efd362c3efbb96acf16da54c6e9c4fd080a3ebcb928b68501d2fdeb29",
+    "stages/asset_blender/blender_build.py": "6ac267c302963467801a82a31f981c5d080f8d296d1e1fbde64eeeacf67f7111",
     "stages/asset_blender/composite.py": "26df70539e42af0cd4de6791c69e2ce692280afcbdf3961861dff2d318fb995a"
    }
   }

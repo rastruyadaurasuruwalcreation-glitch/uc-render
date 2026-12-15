@@ -95,7 +95,7 @@
   {
    "type": "crease",
    "count": 4,
-   "depth_m": 0.014,
+   "depth_m": 0.018,
    "width_rad": 0.22,
    "t_range": [
     0.08,
@@ -110,7 +110,7 @@
   {
    "type": "crease",
    "count": 3,
-   "depth_m": 0.006,
+   "depth_m": 0.009,
    "width_rad": 0.12,
    "t_range": [
     0.55,
