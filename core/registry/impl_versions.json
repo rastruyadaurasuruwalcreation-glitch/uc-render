@@ -43,12 +43,14 @@
    }
   },
   "asset:blender": {
-   "version": "uc.asset-blender/1",
+   "version": "uc.asset-blender/2",
    "files": [
-    "stages/asset_blender/blender_build.py"
+    "stages/asset_blender/blender_build.py",
+    "stages/asset_blender/composite.py"
    ],
    "sha256": {
-    "stages/asset_blender/blender_build.py": "b2448caecf072cb50c458b96a1539be8268b88a8ce0956a23512a376f374cb80"
+    "stages/asset_blender/blender_build.py": "6e2d936efd362c3efbb96acf16da54c6e9c4fd080a3ebcb928b68501d2fdeb29",
+    "stages/asset_blender/composite.py": "26df70539e42af0cd4de6791c69e2ce692280afcbdf3961861dff2d318fb995a"
    }
   }
  }

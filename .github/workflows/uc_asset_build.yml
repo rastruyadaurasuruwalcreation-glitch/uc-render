@@ -1,32 +1,56 @@
-# Universal Creator - asset build (M1): one character spec -> pinned Blender (official 4.5 LTS, sha256-verified, cached)
-# -> core/stages/asset_blender (master .blend, RGBA body render, shadow, depth EXR, 16-bit mask, anchors.json,
-# asset_manifest.json) -> Blender-dependent verification -> metrics.json -> artifact. Specs are original public designs
-# under core/specs/; no reference material, no secrets. Inputs never interpolated into run: scripts (env only, regex-validated).
+# Universal Creator - asset build (M1 characters, M2 sets + composite check): spec files -> pinned Blender (official 4.5
+# LTS, sha256-verified, cached) -> core/stages/asset_blender (one parallel job per spec: master .blend, renders, passes,
+# anchors/cameras, asset_manifest.json, metrics.json) -> Blender-dependent verification -> artifact; then, optionally, one
+# composite-check job that places the built characters on the built set plate. Specs are original public designs under
+# core/specs/; no reference material, no secrets. Inputs never interpolated into run: scripts (env only, regex-validated).
 name: uc-asset-build
-run-name: uc-asset-build ${{ inputs.spec }} ${{ inputs.quality }}
+run-name: uc-asset-build ${{ inputs.specs }} ${{ inputs.quality }}
 on:
   workflow_dispatch:
     inputs:
-      spec: {description: "character spec path under core/ (specs/.../*.character.json)", required: true, default: "specs/examples/tongue.character.json"}
+      specs: {description: "space-separated spec paths under core/ (specs/.../*.character.json or *.set.json), at most 6", required: true, default: "specs/examples/tongue.character.json"}
       quality: {description: "smoke | preview | final", required: true, default: "smoke"}
+      composite: {description: "optional composite check under core/ (specs/.../*.composite.json); empty = none", required: false, default: ""}
 permissions: {contents: read}
 defaults:
   run: {shell: bash, working-directory: core}
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: {matrix: "${{ steps.m.outputs.matrix }}"}
+    env: {UC_SPECS: "${{ inputs.specs }}", UC_QUALITY: "${{ inputs.quality }}", UC_COMPOSITE: "${{ inputs.composite }}"}
+    steps:
+      - name: Validate inputs (regex; fail closed) and make the job matrix
+        id: m
+        working-directory: .
+        run: |
+          set -euo pipefail
+          [[ "$UC_QUALITY" =~ ^(smoke|preview|final)$ ]] || { echo "bad quality"; exit 1; }
+          [[ -z "$UC_COMPOSITE" || ( "$UC_COMPOSITE" =~ ^specs/[a-z0-9_/-]+\.composite\.json$ && "$UC_COMPOSITE" != *..* ) ]] || { echo "bad composite path"; exit 1; }
+          read -r -a S <<< "$UC_SPECS"
+          (( ${#S[@]} >= 1 && ${#S[@]} <= 6 )) || { echo "1 to 6 specs"; exit 1; }
+          for s in "${S[@]}"; do [[ "$s" =~ ^specs/[a-z0-9_/-]+\.(character|set)\.json$ && "$s" != *..* ]] || { echo "bad spec path: $s"; exit 1; }; done
+          echo "matrix=$(printf '%s\n' "${S[@]}" | python3 -c 'import json,sys;print(json.dumps({"spec":[l.strip() for l in sys.stdin if l.strip()]}))')" >> "$GITHUB_OUTPUT"
   build:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
-      UC_SPEC: ${{ inputs.spec }}
+      UC_SPEC: ${{ matrix.spec }}
       UC_QUALITY: ${{ inputs.quality }}
     steps:
       - name: Validate inputs (regex; fail closed)
         working-directory: .
         run: |
           set -euo pipefail
-          [[ "$UC_SPEC" =~ ^specs/[a-z0-9_/-]+\.character\.json$ && "$UC_SPEC" != *..* ]] || { echo "bad spec path"; exit 1; }
+          [[ "$UC_SPEC" =~ ^specs/[a-z0-9_/-]+\.(character|set)\.json$ && "$UC_SPEC" != *..* ]] || { echo "bad spec path"; exit 1; }
           [[ "$UC_QUALITY" =~ ^(smoke|preview|final)$ ]] || { echo "bad quality"; exit 1; }
           [ "$(uname -m)" = x86_64 ] || { echo "x86_64 runner required"; exit 1; }
+          n=$(basename "$UC_SPEC"); echo "UC_NAME=${n%%.*}" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - name: System libraries for headless Blender
         run: |
@@ -64,4 +88,35 @@ jobs:
       - name: Outputs
         if: always()
         uses: actions/upload-artifact@v4
-        with: {name: "asset-${{ github.run_id }}", path: core/out/assets, retention-days: 30, if-no-files-found: warn}
+        with: {name: "asset-${{ github.run_id }}-${{ env.UC_NAME }}", path: core/out/assets, retention-days: 30, if-no-files-found: warn}
+  composite:
+    needs: build
+    if: ${{ inputs.composite != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env: {UC_COMPOSITE: "${{ inputs.composite }}"}
+    steps:
+      - name: Validate input (regex; fail closed)
+        working-directory: .
+        run: |
+          set -euo pipefail
+          [[ "$UC_COMPOSITE" =~ ^specs/[a-z0-9_/-]+\.composite\.json$ && "$UC_COMPOSITE" != *..* ]] || { echo "bad composite path"; exit 1; }
+      - uses: actions/checkout@v4
+      - name: System libraries for headless Blender
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libgl1 libegl1 libx11-6 libxext6 >/dev/null
+      - name: Cache pinned Blender tarball
+        uses: actions/cache@v4
+        with: {path: ~/uc-blender-dl, key: "blender-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('core/engine_env/blender_pin.json') }}"}
+      - name: Pinned Blender (sha256-verified)
+        run: echo "UC_BLENDER=$(bash tools/gh_setup_blender.sh engine_env/blender_pin.json "$HOME/uc-blender-dl" "$HOME/uc-blender")" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with: {pattern: "asset-${{ github.run_id }}-*", path: core/out/assets, merge-multiple: true}
+      - name: Composite check (inputs re-verified by stage.py)
+        run: python3 stages/asset_blender/stage.py composite "$UC_COMPOSITE" --assets out/assets --out out/composite --blender "$UC_BLENDER"
+      - name: Outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "composite-${{ github.run_id }}", path: core/out/composite, retention-days: 30, if-no-files-found: warn}

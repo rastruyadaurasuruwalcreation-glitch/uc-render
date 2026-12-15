@@ -1,0 +1,20 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "uc.composite_check/1",
+ "title": "Composite check (M2, seed of the M3 compositor): built character bodies + shadows placed on a built set plate at the set's marks. stage.py composite resolves every asset by id under the assets root, refuses unverified builds and computes the placements; composite.py does the pixel maths.",
+ "type": "object",
+ "required": ["schema", "id", "set", "quality", "plate", "characters"],
+ "additionalProperties": false,
+ "properties": {
+  "schema": {"const": "uc.composite_check/1"},
+  "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+  "origin": {"type": "string"},
+  "set": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+  "quality": {"enum": ["smoke", "preview", "final"]},
+  "plate": {"enum": ["sharp", "dof"]},
+  "shadow_strength": {"type": "number", "minimum": 0, "maximum": 1},
+  "characters": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["asset", "render", "mark"], "additionalProperties": false,
+   "properties": {"asset": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"}, "render": {"type": "string", "pattern": "^[a-z0-9_-]+$"},
+                  "mark": {"type": "string", "pattern": "^[a-z0-9_]+$"}}}}
+ }
+}

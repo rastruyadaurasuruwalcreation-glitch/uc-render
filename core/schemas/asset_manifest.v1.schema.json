@@ -8,7 +8,7 @@
  "properties": {
   "schema": {"const": "uc.asset_manifest/1"},
   "asset_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
-  "kind": {"enum": ["character"]},
+  "kind": {"enum": ["character", "set"]},
   "cache_key": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
   "impl": {"type": "string"},
   "spec_file": {"type": "string", "pattern": "^[^/]+$"},

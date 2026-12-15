@@ -1,0 +1,1978 @@
+{
+ "schema": "uc.set/1",
+ "id": "courtroom",
+ "origin": "original design for Universal Creator: a courtroom built from mouth anatomy (molar bench, tooth columns, gum floor, palate ridges, uvula canopy); no reference frames used; public example spec",
+ "recipe": "room_props",
+ "dimensions": {
+  "width_m": 18,
+  "depth_m": 22,
+  "height_m": 8
+ },
+ "materials": {
+  "enamel": {
+   "material": {
+    "base_color": [
+     0.86,
+     0.8,
+     0.68
+    ],
+    "color_variation": {
+     "color": [
+      0.93,
+      0.89,
+      0.8
+     ],
+     "scale": 1.5,
+     "strength": 0.6
+    },
+    "cavity": {
+     "color": [
+      0.5,
+      0.38,
+      0.24
+     ],
+     "strength": 0.6,
+     "contrast": 0.03
+    },
+    "subsurface": {
+     "weight": 0.0,
+     "radius_m": [
+      0.03,
+      0.022,
+      0.015
+     ]
+    },
+    "roughness": {
+     "value": 0.28,
+     "variation": 0.1
+    },
+    "coat": {
+     "weight": 1.0,
+     "roughness": 0.04,
+     "ior": 1.5,
+     "roughness_variation": 0.03,
+     "variation_scale": 6
+    }
+   },
+   "bump_layers": [
+    {
+     "type": "noise",
+     "mode": "bump",
+     "amplitude": 0.05,
+     "scale": 8
+    }
+   ]
+  },
+  "gum_floor": {
+   "material": {
+    "base_color": [
+     0.5,
+     0.1,
+     0.13
+    ],
+    "color_variation": {
+     "color": [
+      0.36,
+      0.05,
+      0.08
+     ],
+     "scale": 0.6,
+     "strength": 0.6
+    },
+    "cavity": {
+     "color": [
+      0.162,
+      0.022500000000000003,
+      0.036000000000000004
+     ],
+     "strength": 0.6,
+     "contrast": 0.03
+    },
+    "subsurface": {
+     "weight": 0.0,
+     "radius_m": [
+      0.02,
+      0.008,
+      0.006
+     ]
+    },
+    "roughness": {
+     "value": 0.4,
+     "variation": 0.12
+    },
+    "coat": {
+     "weight": 0.7,
+     "roughness": 0.16,
+     "ior": 1.33,
+     "roughness_variation": 0.04,
+     "variation_scale": 2
+    },
+    "liquid": {
+     "patch_scale": 0.35,
+     "coverage": 0.7,
+     "film_follow": 0.3
+    }
+   },
+   "bump_layers": [
+    {
+     "type": "noise",
+     "mode": "bump",
+     "amplitude": 0.25,
+     "scale": 1.2
+    },
+    {
+     "type": "noise",
+     "mode": "bump",
+     "amplitude": 0.08,
+     "scale": 9.6
+    }
+   ]
+  },
+  "gum_wall": {
+   "material": {
+    "base_color": [
+     0.32,
+     0.04,
+     0.06
+    ],
+    "color_variation": {
+     "color": [
+      0.2,
+      0.02,
+      0.035
+     ],
+     "scale": 0.6,
+     "strength": 0.6
+    },
+    "cavity": {
+     "color": [
+      0.09000000000000001,
+      0.009000000000000001,
+      0.015750000000000004
+     ],
+     "strength": 0.6,
+     "contrast": 0.03
+    },
+    "subsurface": {
+     "weight": 0.0,
+     "radius_m": [
+      0.02,
+      0.008,
+      0.006
+     ]
+    },
+    "roughness": {
+     "value": 0.5,
+     "variation": 0.12
+    },
+    "coat": {
+     "weight": 0.7,
+     "roughness": 0.05,
+     "ior": 1.33,
+     "roughness_variation": 0.04,
+     "variation_scale": 2
+    },
+    "liquid": {
+     "patch_scale": 0.25,
+     "coverage": 0.6,
+     "film_follow": 0.3
+    }
+   },
+   "bump_layers": [
+    {
+     "type": "noise",
+     "mode": "bump",
+     "amplitude": 0.25,
+     "scale": 0.7
+    },
+    {
+     "type": "noise",
+     "mode": "bump",
+     "amplitude": 0.08,
+     "scale": 5.6
+    }
+   ]
+  },
+  "gum_dark": {
+   "material": {
+    "base_color": [
+     0.32,
+     0.045,
+     0.07
+    ],
+    "color_variation": {
+     "color": [
+      0.22,
+      0.02,
+      0.04
+     ],
+     "scale": 0.6,
+     "strength": 0.6
+    },
+    "cavity": {
+     "color": [
+      0.099,
+      0.009000000000000001,
+      0.018000000000000002
+     ],
+     "strength": 0.6,
+     "contrast": 0.03
+    },
+    "subsurface": {
+     "weight": 0.0,
+     "radius_m": [
+      0.02,
+      0.008,
+      0.006
+     ]
+    },
+    "roughness": {
+     "value": 0.45,
+     "variation": 0.12
+    },
+    "coat": {
+     "weight": 0.8,
+     "roughness": 0.05,
+     "ior": 1.33,
+     "roughness_variation": 0.04,
+     "variation_scale": 2
+    },
+    "liquid": {
+     "patch_scale": 0.5,
+     "coverage": 0.7,
+     "film_follow": 0.3
+    }
+   },
+   "bump_layers": [
+    {
+     "type": "noise",
+     "mode": "bump",
+     "amplitude": 0.25,
+     "scale": 2.0
+    },
+    {
+     "type": "noise",
+     "mode": "bump",
+     "amplitude": 0.08,
+     "scale": 16.0
+    }
+   ]
+  },
+  "palate": {
+   "material": {
+    "base_color": [
+     0.45,
+     0.09,
+     0.12
+    ],
+    "color_variation": {
+     "color": [
+      0.3,
+      0.04,
+      0.07
+     ],
+     "scale": 0.6,
+     "strength": 0.6
+    },
+    "cavity": {
+     "color": [
+      0.135,
+      0.018000000000000002,
+      0.03150000000000001
+     ],
+     "strength": 0.6,
+     "contrast": 0.03
+    },
+    "subsurface": {
+     "weight": 0.0,
+     "radius_m": [
+      0.02,
+      0.008,
+      0.006
+     ]
+    },
+    "roughness": {
+     "value": 0.45,
+     "variation": 0.12
+    },
+    "coat": {
+     "weight": 0.8,
+     "roughness": 0.05,
+     "ior": 1.33,
+     "roughness_variation": 0.04,
+     "variation_scale": 2
+    },
+    "liquid": {
+     "patch_scale": 0.4,
+     "coverage": 0.7,
+     "film_follow": 0.3
+    }
+   },
+   "bump_layers": [
+    {
+     "type": "noise",
+     "mode": "bump",
+     "amplitude": 0.25,
+     "scale": 1.5
+    },
+    {
+     "type": "noise",
+     "mode": "bump",
+     "amplitude": 0.08,
+     "scale": 12.0
+    }
+   ]
+  },
+  "pearl_lamp": {
+   "material": {
+    "base_color": [
+     1.0,
+     0.86,
+     0.62
+    ],
+    "subsurface": {
+     "weight": 0.0,
+     "radius_m": [
+      0.01,
+      0.01,
+      0.01
+     ]
+    },
+    "roughness": {
+     "value": 0.3
+    },
+    "coat": {
+     "weight": 0.5,
+     "roughness": 0.05
+    },
+    "emission": {
+     "color": [
+      1.0,
+      0.68,
+      0.38
+     ],
+     "strength": 18.0
+    }
+   }
+  }
+ },
+ "props": [
+  {
+   "id": "floor",
+   "shape": "box",
+   "material": "gum_floor",
+   "location_m": [
+    0,
+    -2,
+    -0.15
+   ],
+   "size_m": [
+    18,
+    22,
+    0.3
+   ],
+   "noise_m": 0.06,
+   "noise_scale_m": 1.6
+  },
+  {
+   "id": "back_wall",
+   "shape": "box",
+   "material": "gum_wall",
+   "location_m": [
+    0,
+    7.0,
+    4
+   ],
+   "size_m": [
+    18,
+    1.0,
+    8
+   ],
+   "noise_m": 0.35,
+   "noise_scale_m": 1.2
+  },
+  {
+   "id": "wall_l",
+   "shape": "box",
+   "material": "gum_wall",
+   "location_m": [
+    -8.2,
+    -2,
+    4
+   ],
+   "size_m": [
+    1.0,
+    22,
+    8
+   ],
+   "noise_m": 0.3,
+   "noise_scale_m": 1.2
+  },
+  {
+   "id": "wall_r",
+   "shape": "box",
+   "material": "gum_wall",
+   "location_m": [
+    8.2,
+    -2,
+    4
+   ],
+   "size_m": [
+    1.0,
+    22,
+    8
+   ],
+   "noise_m": 0.3,
+   "noise_scale_m": 1.2
+  },
+  {
+   "id": "ceiling",
+   "shape": "box",
+   "material": "palate",
+   "location_m": [
+    0,
+    -2,
+    8.2
+   ],
+   "size_m": [
+    18,
+    22,
+    0.6
+   ],
+   "noise_m": 0.3,
+   "noise_scale_m": 1.5
+  },
+  {
+   "id": "rugae",
+   "shape": "lofted",
+   "material": "palate",
+   "location_m": [
+    -4.2,
+    6.45,
+    3.4
+   ],
+   "dimensions": {
+    "height_m": 8.4,
+    "width_m": 0.36,
+    "depth_m": 0.3
+   },
+   "profile": {
+    "width": [
+     [
+      0,
+      0.4
+     ],
+     [
+      0.15,
+      1.0
+     ],
+     [
+      0.85,
+      1.0
+     ],
+     [
+      1,
+      0.4
+     ]
+    ],
+    "depth": [
+     [
+      0,
+      0.4
+     ],
+     [
+      0.15,
+      1.0
+     ],
+     [
+      0.85,
+      1.0
+     ],
+     [
+      1,
+      0.4
+     ]
+    ],
+    "cross_section_exponent": 2.0,
+    "cap_base": 0.04,
+    "cap_tip": 0.04,
+    "front_flatten": 0.0,
+    "rings": 160,
+    "segments": 24,
+    "subdivision": 1,
+    "bend": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0.2,
+      0.025,
+      0
+     ],
+     [
+      0.4,
+      -0.02,
+      0
+     ],
+     [
+      0.6,
+      0.025,
+      0
+     ],
+     [
+      0.8,
+      -0.02,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ]
+    ]
+   },
+   "surface_layers": [
+    {
+     "type": "noise",
+     "mode": "geometry",
+     "amplitude": 0.04,
+     "scale": 2.0,
+     "seed": 14
+    }
+   ],
+   "rotation_deg": [
+    0,
+    90,
+    0
+   ],
+   "repeat": {
+    "count": 4,
+    "step_m": [
+     0,
+     0,
+     0.8
+    ]
+   }
+  },
+  {
+   "id": "bench_gum",
+   "shape": "lofted",
+   "material": "gum_dark",
+   "location_m": [
+    0,
+    4.4,
+    0
+   ],
+   "dimensions": {
+    "height_m": 0.55,
+    "width_m": 4.4,
+    "depth_m": 2.6
+   },
+   "profile": {
+    "width": [
+     [
+      0,
+      1.0
+     ],
+     [
+      0.5,
+      0.96
+     ],
+     [
+      1,
+      0.82
+     ]
+    ],
+    "depth": [
+     [
+      0,
+      1.0
+     ],
+     [
+      0.5,
+      0.96
+     ],
+     [
+      1,
+      0.82
+     ]
+    ],
+    "cross_section_exponent": 3.0,
+    "cap_base": 0.02,
+    "cap_tip": 0.35,
+    "front_flatten": 0.0,
+    "rings": 96,
+    "segments": 96,
+    "subdivision": 1
+   },
+   "surface_layers": [
+    {
+     "type": "noise",
+     "mode": "geometry",
+     "amplitude": 0.06,
+     "scale": 1.2,
+     "seed": 2
+    }
+   ]
+  },
+  {
+   "id": "judge_molar",
+   "shape": "lofted",
+   "material": "enamel",
+   "location_m": [
+    0,
+    4.4,
+    1.15
+   ],
+   "dimensions": {
+    "height_m": 2.1,
+    "width_m": 3.6,
+    "depth_m": 2.0
+   },
+   "profile": {
+    "width": [
+     [
+      0,
+      0.8
+     ],
+     [
+      0.3,
+      0.95
+     ],
+     [
+      0.8,
+      1.0
+     ],
+     [
+      1,
+      0.92
+     ]
+    ],
+    "depth": [
+     [
+      0,
+      0.8
+     ],
+     [
+      0.3,
+      0.95
+     ],
+     [
+      0.8,
+      1.0
+     ],
+     [
+      1,
+      0.92
+     ]
+    ],
+    "cross_section_exponent": 3.6,
+    "cap_base": 0.12,
+    "cap_tip": 0.2,
+    "front_flatten": 0.12,
+    "rings": 96,
+    "segments": 96,
+    "subdivision": 1
+   },
+   "surface_layers": [
+    {
+     "type": "crease",
+     "count": 2,
+     "depth_m": 0.07,
+     "width_rad": 0.18,
+     "t_range": [
+      0.3,
+      1.0
+     ],
+     "phase_deg": 0,
+     "wobble": 0.2,
+     "seed": 1
+    },
+    {
+     "type": "crease",
+     "count": 4,
+     "depth_m": 0.09,
+     "width_rad": 0.22,
+     "t_range": [
+      0.25,
+      1.0
+     ],
+     "phase_deg": 45,
+     "wobble": 0.25,
+     "depth_jitter": 0.3,
+     "seed": 3
+    },
+    {
+     "type": "noise",
+     "mode": "geometry",
+     "amplitude": 0.09,
+     "scale": 1.1,
+     "seed": 5
+    },
+    {
+     "type": "noise",
+     "mode": "geometry",
+     "amplitude": 0.02,
+     "scale": 3.0,
+     "seed": 8
+    }
+   ]
+  },
+  {
+   "id": "molar_roots",
+   "shape": "lofted",
+   "material": "enamel",
+   "location_m": [
+    -0.85,
+    4.4,
+    0.2
+   ],
+   "dimensions": {
+    "height_m": 1.3,
+    "width_m": 0.9,
+    "depth_m": 1.2
+   },
+   "profile": {
+    "width": [
+     [
+      0,
+      0.35
+     ],
+     [
+      0.5,
+      0.75
+     ],
+     [
+      1,
+      1.0
+     ]
+    ],
+    "depth": [
+     [
+      0,
+      0.35
+     ],
+     [
+      0.5,
+      0.75
+     ],
+     [
+      1,
+      1.0
+     ]
+    ],
+    "cross_section_exponent": 2.4,
+    "cap_base": 0.1,
+    "cap_tip": 0.05,
+    "front_flatten": 0.0,
+    "rings": 96,
+    "segments": 96,
+    "subdivision": 1,
+    "bend": [
+     [
+      0,
+      -0.12,
+      0
+     ],
+     [
+      0.6,
+      -0.03,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ]
+    ]
+   },
+   "surface_layers": [
+    {
+     "type": "noise",
+     "mode": "geometry",
+     "amplitude": 0.04,
+     "scale": 1.5,
+     "seed": 15
+    }
+   ],
+   "repeat": {
+    "count": 2,
+    "step_m": [
+     1.7,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "witness_gum",
+   "shape": "lofted",
+   "material": "gum_dark",
+   "location_m": [
+    -4.0,
+    2.2,
+    0
+   ],
+   "dimensions": {
+    "height_m": 0.5,
+    "width_m": 1.9,
+    "depth_m": 1.7
+   },
+   "profile": {
+    "width": [
+     [
+      0,
+      1.0
+     ],
+     [
+      0.5,
+      0.95
+     ],
+     [
+      1,
+      0.8
+     ]
+    ],
+    "depth": [
+     [
+      0,
+      1.0
+     ],
+     [
+      0.5,
+      0.95
+     ],
+     [
+      1,
+      0.8
+     ]
+    ],
+    "cross_section_exponent": 2.6,
+    "cap_base": 0.02,
+    "cap_tip": 0.4,
+    "front_flatten": 0.0,
+    "rings": 96,
+    "segments": 96,
+    "subdivision": 1
+   },
+   "surface_layers": [
+    {
+     "type": "noise",
+     "mode": "geometry",
+     "amplitude": 0.04,
+     "scale": 1.5,
+     "seed": 3
+    }
+   ]
+  },
+  {
+   "id": "witness_premolar",
+   "shape": "lofted",
+   "material": "enamel",
+   "location_m": [
+    -4.0,
+    2.2,
+    0.3
+   ],
+   "dimensions": {
+    "height_m": 1.35,
+    "width_m": 1.4,
+    "depth_m": 1.25
+   },
+   "profile": {
+    "width": [
+     [
+      0,
+      0.8
+     ],
+     [
+      0.5,
+      0.96
+     ],
+     [
+      0.85,
+      1.0
+     ],
+     [
+      1,
+      0.9
+     ]
+    ],
+    "depth": [
+     [
+      0,
+      0.8
+     ],
+     [
+      0.5,
+      0.96
+     ],
+     [
+      0.85,
+      1.0
+     ],
+     [
+      1,
+      0.9
+     ]
+    ],
+    "cross_section_exponent": 3.0,
+    "cap_base": 0.04,
+    "cap_tip": 0.25,
+    "front_flatten": 0.0,
+    "rings": 96,
+    "segments": 96,
+    "subdivision": 1
+   },
+   "surface_layers": [
+    {
+     "type": "crease",
+     "count": 2,
+     "depth_m": 0.05,
+     "width_rad": 0.3,
+     "t_range": [
+      0.4,
+      1.0
+     ],
+     "phase_deg": 90,
+     "wobble": 0.3,
+     "seed": 6
+    },
+    {
+     "type": "noise",
+     "mode": "geometry",
+     "amplitude": 0.03,
+     "scale": 1.5,
+     "seed": 9
+    }
+   ]
+  },
+  {
+   "id": "clerk_premolar",
+   "shape": "lofted",
+   "material": "enamel",
+   "location_m": [
+    4.0,
+    2.2,
+    0
+   ],
+   "dimensions": {
+    "height_m": 1.2,
+    "width_m": 1.6,
+    "depth_m": 1.2
+   },
+   "profile": {
+    "width": [
+     [
+      0,
+      0.82
+     ],
+     [
+      0.5,
+      0.96
+     ],
+     [
+      0.85,
+      1.0
+     ],
+     [
+      1,
+      0.9
+     ]
+    ],
+    "depth": [
+     [
+      0,
+      0.82
+     ],
+     [
+      0.5,
+      0.96
+     ],
+     [
+      0.85,
+      1.0
+     ],
+     [
+      1,
+      0.9
+     ]
+    ],
+    "cross_section_exponent": 3.0,
+    "cap_base": 0.04,
+    "cap_tip": 0.25,
+    "front_flatten": 0.0,
+    "rings": 96,
+    "segments": 96,
+    "subdivision": 1
+   },
+   "surface_layers": [
+    {
+     "type": "crease",
+     "count": 2,
+     "depth_m": 0.05,
+     "width_rad": 0.3,
+     "t_range": [
+      0.4,
+      1.0
+     ],
+     "phase_deg": 90,
+     "wobble": 0.3,
+     "seed": 12
+    },
+    {
+     "type": "noise",
+     "mode": "geometry",
+     "amplitude": 0.03,
+     "scale": 1.5,
+     "seed": 13
+    }
+   ]
+  },
+  {
+   "id": "columns_l",
+   "shape": "lofted",
+   "material": "enamel",
+   "location_m": [
+    -6.6,
+    5.4,
+    0
+   ],
+   "dimensions": {
+    "height_m": 5.0,
+    "width_m": 1.1,
+    "depth_m": 0.75
+   },
+   "profile": {
+    "width": [
+     [
+      0,
+      0.55
+     ],
+     [
+      0.3,
+      0.7
+     ],
+     [
+      0.8,
+      1.0
+     ],
+     [
+      1,
+      0.95
+     ]
+    ],
+    "depth": [
+     [
+      0,
+      0.55
+     ],
+     [
+      0.3,
+      0.7
+     ],
+     [
+      0.8,
+      1.0
+     ],
+     [
+      1,
+      0.95
+     ]
+    ],
+    "cross_section_exponent": 2.8,
+    "cap_base": 0.02,
+    "cap_tip": 0.06,
+    "front_flatten": 0.0,
+    "rings": 96,
+    "segments": 96,
+    "subdivision": 1
+   },
+   "surface_layers": [
+    {
+     "type": "crease",
+     "count": 2,
+     "depth_m": 0.03,
+     "width_rad": 0.35,
+     "t_range": [
+      0.45,
+      1.0
+     ],
+     "phase_deg": 0,
+     "wobble": 0.2,
+     "seed": 4
+    },
+    {
+     "type": "noise",
+     "mode": "geometry",
+     "amplitude": 0.03,
+     "scale": 1.2,
+     "seed": 7
+    }
+   ],
+   "repeat": {
+    "count": 4,
+    "step_m": [
+     0,
+     -3.4,
+     0
+    ]
+   }
+  },
+  {
+   "id": "columns_r",
+   "shape": "lofted",
+   "material": "enamel",
+   "location_m": [
+    6.6,
+    5.4,
+    0
+   ],
+   "dimensions": {
+    "height_m": 5.0,
+    "width_m": 1.1,
+    "depth_m": 0.75
+   },
+   "profile": {
+    "width": [
+     [
+      0,
+      0.55
+     ],
+     [
+      0.3,
+      0.7
+     ],
+     [
+      0.8,
+      1.0
+     ],
+     [
+      1,
+      0.95
+     ]
+    ],
+    "depth": [
+     [
+      0,
+      0.55
+     ],
+     [
+      0.3,
+      0.7
+     ],
+     [
+      0.8,
+      1.0
+     ],
+     [
+      1,
+      0.95
+     ]
+    ],
+    "cross_section_exponent": 2.8,
+    "cap_base": 0.02,
+    "cap_tip": 0.06,
+    "front_flatten": 0.0,
+    "rings": 96,
+    "segments": 96,
+    "subdivision": 1
+   },
+   "surface_layers": [
+    {
+     "type": "crease",
+     "count": 2,
+     "depth_m": 0.03,
+     "width_rad": 0.35,
+     "t_range": [
+      0.45,
+      1.0
+     ],
+     "phase_deg": 0,
+     "wobble": 0.2,
+     "seed": 4
+    },
+    {
+     "type": "noise",
+     "mode": "geometry",
+     "amplitude": 0.03,
+     "scale": 1.2,
+     "seed": 7
+    }
+   ],
+   "repeat": {
+    "count": 4,
+    "step_m": [
+     0,
+     -3.4,
+     0
+    ]
+   }
+  },
+  {
+   "id": "collars_l",
+   "shape": "lofted",
+   "material": "gum_dark",
+   "location_m": [
+    -6.6,
+    5.4,
+    0
+   ],
+   "dimensions": {
+    "height_m": 0.9,
+    "width_m": 1.35,
+    "depth_m": 1.15
+   },
+   "profile": {
+    "width": [
+     [
+      0,
+      1.0
+     ],
+     [
+      0.6,
+      0.9
+     ],
+     [
+      1,
+      0.62
+     ]
+    ],
+    "depth": [
+     [
+      0,
+      1.0
+     ],
+     [
+      0.6,
+      0.9
+     ],
+     [
+      1,
+      0.62
+     ]
+    ],
+    "cross_section_exponent": 2.2,
+    "cap_base": 0.02,
+    "cap_tip": 0.35,
+    "front_flatten": 0.0,
+    "rings": 40,
+    "segments": 64,
+    "subdivision": 1
+   },
+   "surface_layers": [
+    {
+     "type": "noise",
+     "mode": "geometry",
+     "amplitude": 0.04,
+     "scale": 2.0,
+     "seed": 16
+    }
+   ],
+   "repeat": {
+    "count": 4,
+    "step_m": [
+     0,
+     -3.4,
+     0
+    ]
+   }
+  },
+  {
+   "id": "collars_r",
+   "shape": "lofted",
+   "material": "gum_dark",
+   "location_m": [
+    6.6,
+    5.4,
+    0
+   ],
+   "dimensions": {
+    "height_m": 0.9,
+    "width_m": 1.35,
+    "depth_m": 1.15
+   },
+   "profile": {
+    "width": [
+     [
+      0,
+      1.0
+     ],
+     [
+      0.6,
+      0.9
+     ],
+     [
+      1,
+      0.62
+     ]
+    ],
+    "depth": [
+     [
+      0,
+      1.0
+     ],
+     [
+      0.6,
+      0.9
+     ],
+     [
+      1,
+      0.62
+     ]
+    ],
+    "cross_section_exponent": 2.2,
+    "cap_base": 0.02,
+    "cap_tip": 0.35,
+    "front_flatten": 0.0,
+    "rings": 40,
+    "segments": 64,
+    "subdivision": 1
+   },
+   "surface_layers": [
+    {
+     "type": "noise",
+     "mode": "geometry",
+     "amplitude": 0.04,
+     "scale": 2.0,
+     "seed": 17
+    }
+   ],
+   "repeat": {
+    "count": 4,
+    "step_m": [
+     0,
+     -3.4,
+     0
+    ]
+   }
+  },
+  {
+   "id": "lamps_l",
+   "shape": "sphere",
+   "material": "pearl_lamp",
+   "location_m": [
+    -6.6,
+    5.4,
+    5.35
+   ],
+   "size_m": [
+    0.55,
+    0.55,
+    0.55
+   ],
+   "repeat": {
+    "count": 4,
+    "step_m": [
+     0,
+     -3.4,
+     0
+    ]
+   }
+  },
+  {
+   "id": "lamps_r",
+   "shape": "sphere",
+   "material": "pearl_lamp",
+   "location_m": [
+    6.6,
+    5.4,
+    5.35
+   ],
+   "size_m": [
+    0.55,
+    0.55,
+    0.55
+   ],
+   "repeat": {
+    "count": 4,
+    "step_m": [
+     0,
+     -3.4,
+     0
+    ]
+   }
+  },
+  {
+   "id": "bar_l",
+   "shape": "lofted",
+   "material": "enamel",
+   "location_m": [
+    -6.2,
+    0.9,
+    0
+   ],
+   "dimensions": {
+    "height_m": 0.95,
+    "width_m": 0.42,
+    "depth_m": 0.3
+   },
+   "profile": {
+    "width": [
+     [
+      0,
+      0.7
+     ],
+     [
+      0.6,
+      1.0
+     ],
+     [
+      1,
+      0.9
+     ]
+    ],
+    "depth": [
+     [
+      0,
+      0.7
+     ],
+     [
+      0.6,
+      1.0
+     ],
+     [
+      1,
+      0.9
+     ]
+    ],
+    "cross_section_exponent": 2.4,
+    "cap_base": 0.03,
+    "cap_tip": 0.12,
+    "front_flatten": 0.0,
+    "rings": 48,
+    "segments": 48,
+    "subdivision": 1
+   },
+   "surface_layers": [
+    {
+     "type": "crease",
+     "count": 2,
+     "depth_m": 0.03,
+     "width_rad": 0.35,
+     "t_range": [
+      0.45,
+      1.0
+     ],
+     "phase_deg": 0,
+     "wobble": 0.2,
+     "seed": 4
+    },
+    {
+     "type": "noise",
+     "mode": "geometry",
+     "amplitude": 0.03,
+     "scale": 1.2,
+     "seed": 7
+    }
+   ],
+   "repeat": {
+    "count": 6,
+    "step_m": [
+     0.72,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "bar_r",
+   "shape": "lofted",
+   "material": "enamel",
+   "location_m": [
+    2.6,
+    0.9,
+    0
+   ],
+   "dimensions": {
+    "height_m": 0.95,
+    "width_m": 0.42,
+    "depth_m": 0.3
+   },
+   "profile": {
+    "width": [
+     [
+      0,
+      0.7
+     ],
+     [
+      0.6,
+      1.0
+     ],
+     [
+      1,
+      0.9
+     ]
+    ],
+    "depth": [
+     [
+      0,
+      0.7
+     ],
+     [
+      0.6,
+      1.0
+     ],
+     [
+      1,
+      0.9
+     ]
+    ],
+    "cross_section_exponent": 2.4,
+    "cap_base": 0.03,
+    "cap_tip": 0.12,
+    "front_flatten": 0.0,
+    "rings": 48,
+    "segments": 48,
+    "subdivision": 1
+   },
+   "surface_layers": [
+    {
+     "type": "crease",
+     "count": 2,
+     "depth_m": 0.03,
+     "width_rad": 0.35,
+     "t_range": [
+      0.45,
+      1.0
+     ],
+     "phase_deg": 0,
+     "wobble": 0.2,
+     "seed": 4
+    },
+    {
+     "type": "noise",
+     "mode": "geometry",
+     "amplitude": 0.03,
+     "scale": 1.2,
+     "seed": 7
+    }
+   ],
+   "repeat": {
+    "count": 6,
+    "step_m": [
+     0.72,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "uvula",
+   "shape": "lofted",
+   "material": "palate",
+   "location_m": [
+    0,
+    6.0,
+    8.0
+   ],
+   "dimensions": {
+    "height_m": 2.2,
+    "width_m": 0.9,
+    "depth_m": 0.8
+   },
+   "profile": {
+    "width": [
+     [
+      0,
+      0.55
+     ],
+     [
+      0.6,
+      0.75
+     ],
+     [
+      1,
+      1.0
+     ]
+    ],
+    "depth": [
+     [
+      0,
+      0.55
+     ],
+     [
+      0.6,
+      0.75
+     ],
+     [
+      1,
+      1.0
+     ]
+    ],
+    "cross_section_exponent": 2.0,
+    "cap_base": 0.25,
+    "cap_tip": 0.05,
+    "front_flatten": 0.0,
+    "rings": 96,
+    "segments": 96,
+    "subdivision": 1
+   },
+   "surface_layers": [
+    {
+     "type": "noise",
+     "mode": "geometry",
+     "amplitude": 0.04,
+     "scale": 1.5,
+     "seed": 10
+    }
+   ],
+   "rotation_deg": [
+    180,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "fg_canine",
+   "shape": "lofted",
+   "material": "enamel",
+   "location_m": [
+    -1.75,
+    -10.3,
+    0
+   ],
+   "dimensions": {
+    "height_m": 3.4,
+    "width_m": 1.0,
+    "depth_m": 0.9
+   },
+   "profile": {
+    "width": [
+     [
+      0,
+      0.8
+     ],
+     [
+      0.5,
+      1.0
+     ],
+     [
+      0.8,
+      0.85
+     ],
+     [
+      1,
+      0.4
+     ]
+    ],
+    "depth": [
+     [
+      0,
+      0.8
+     ],
+     [
+      0.5,
+      1.0
+     ],
+     [
+      0.8,
+      0.85
+     ],
+     [
+      1,
+      0.4
+     ]
+    ],
+    "cross_section_exponent": 2.2,
+    "cap_base": 0.02,
+    "cap_tip": 0.25,
+    "front_flatten": 0.0,
+    "rings": 96,
+    "segments": 96,
+    "subdivision": 1
+   },
+   "surface_layers": [
+    {
+     "type": "crease",
+     "count": 2,
+     "depth_m": 0.03,
+     "width_rad": 0.35,
+     "t_range": [
+      0.45,
+      1.0
+     ],
+     "phase_deg": 0,
+     "wobble": 0.2,
+     "seed": 4
+    },
+    {
+     "type": "noise",
+     "mode": "geometry",
+     "amplitude": 0.03,
+     "scale": 1.2,
+     "seed": 7
+    }
+   ]
+  }
+ ],
+ "lights": [
+  {
+   "id": "lamp_l0",
+   "type": "point",
+   "location_m": [
+    -6.2,
+    5.4,
+    5.0
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.45
+   ],
+   "energy_w": 260,
+   "radius_m": 0.3
+  },
+  {
+   "id": "lamp_l1",
+   "type": "point",
+   "location_m": [
+    -6.2,
+    2.0000000000000004,
+    5.0
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.45
+   ],
+   "energy_w": 260,
+   "radius_m": 0.3
+  },
+  {
+   "id": "lamp_l2",
+   "type": "point",
+   "location_m": [
+    -6.2,
+    -1.3999999999999995,
+    5.0
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.45
+   ],
+   "energy_w": 260,
+   "radius_m": 0.3
+  },
+  {
+   "id": "lamp_l3",
+   "type": "point",
+   "location_m": [
+    -6.2,
+    -4.799999999999999,
+    5.0
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.45
+   ],
+   "energy_w": 260,
+   "radius_m": 0.3
+  },
+  {
+   "id": "lamp_r0",
+   "type": "point",
+   "location_m": [
+    6.2,
+    5.4,
+    5.0
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.45
+   ],
+   "energy_w": 260,
+   "radius_m": 0.3
+  },
+  {
+   "id": "lamp_r1",
+   "type": "point",
+   "location_m": [
+    6.2,
+    2.0000000000000004,
+    5.0
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.45
+   ],
+   "energy_w": 260,
+   "radius_m": 0.3
+  },
+  {
+   "id": "lamp_r2",
+   "type": "point",
+   "location_m": [
+    6.2,
+    -1.3999999999999995,
+    5.0
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.45
+   ],
+   "energy_w": 260,
+   "radius_m": 0.3
+  },
+  {
+   "id": "lamp_r3",
+   "type": "point",
+   "location_m": [
+    6.2,
+    -4.799999999999999,
+    5.0
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.45
+   ],
+   "energy_w": 260,
+   "radius_m": 0.3
+  },
+  {
+   "id": "bench_bounce",
+   "type": "area",
+   "location_m": [
+    0,
+    1.0,
+    6.5
+   ],
+   "target_m": [
+    0,
+    4.4,
+    1.5
+   ],
+   "size_m": [
+    5,
+    3
+   ],
+   "color": [
+    1.0,
+    0.82,
+    0.7
+   ],
+   "energy_w": 500
+  },
+  {
+   "id": "back_glow",
+   "type": "area",
+   "location_m": [
+    0,
+    3.0,
+    7.5
+   ],
+   "target_m": [
+    0,
+    7.0,
+    3.0
+   ],
+   "size_m": [
+    10,
+    2
+   ],
+   "color": [
+    1.0,
+    0.55,
+    0.45
+   ],
+   "energy_w": 250,
+   "shadow": false
+  }
+ ],
+ "marks": [
+  {
+   "name": "left",
+   "location_m": [
+    -1.3,
+    -5.2,
+    0
+   ]
+  },
+  {
+   "name": "right",
+   "location_m": [
+    1.3,
+    -5.2,
+    0
+   ]
+  },
+  {
+   "name": "witness",
+   "location_m": [
+    -4.0,
+    0.6,
+    0
+   ]
+  }
+ ],
+ "bake": {
+  "resolution": [
+   3840,
+   2160
+  ],
+  "samples": 24,
+  "denoise": true,
+  "seed": 21,
+  "lighting_rig": "soft_wet_v2",
+  "rig_anchor": {
+   "location_m": [
+    0,
+    -5.2,
+    0
+   ],
+   "height_m": 1.2
+  },
+  "world_color": [
+   0.05,
+   0.02,
+   0.02
+  ],
+  "exposure": -0.9,
+  "camera": {
+   "focal_mm": 30,
+   "location_m": [
+    0,
+    -12.5,
+    2.6
+   ],
+   "target_m": [
+    0,
+    2.0,
+    1.6
+   ],
+   "focus_m": [
+    0,
+    -5.2,
+    0.6
+   ],
+   "fstop": 2.0,
+   "blur_max_px": 36,
+   "framings": [
+    {
+     "id": "close_left",
+     "center": [
+      0.4,
+      0.62
+     ],
+     "zoom": 2.0
+    },
+    {
+     "id": "close_right",
+     "center": [
+      0.6,
+      0.62
+     ],
+     "zoom": 2.0
+    }
+   ]
+  }
+ }
+}
