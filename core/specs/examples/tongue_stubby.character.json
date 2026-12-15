@@ -1,0 +1,49 @@
+{
+ "schema": "uc.character/1",
+ "id": "tongue_stubby",
+ "origin": "parameter variant of the tongue example (different proportions, colour, ribs, feet); same builder, no code change",
+ "recipe": "lofted_profile",
+ "dimensions": {"height_m": 0.9, "width_m": 0.72, "depth_m": 0.4},
+ "profile": {
+  "width": [[0, 0.9], [0.3, 1.0], [0.7, 0.9], [1, 0.7]],
+  "depth": [[0, 1.0], [0.5, 0.88], [1, 0.7]],
+  "cross_section_exponent": 2.0, "cap_base": 0.08, "cap_tip": 0.28, "front_flatten": 0.05,
+  "rings": 120, "segments": 112, "subdivision": 2
+ },
+ "surface_layers": [
+  {"type": "ribs", "count": 5, "amplitude_m": 0.008, "t_range": [0.15, 0.8], "front_only": true},
+  {"type": "groove", "depth_m": 0.015, "width_m": 0.06, "t_range": [0.2, 0.8]},
+  {"type": "noise", "mode": "geometry", "amplitude": 0.006, "scale": 6, "seed": 2},
+  {"type": "papillae", "density": 110, "size": 0.5, "strength": 0.45, "tip_color": [0.8, 0.6, 0.75], "tip_mix": 0.1, "coverage": 0.85, "seed": 5}
+ ],
+ "material": {
+  "base_color": [0.42, 0.08, 0.2],
+  "color_variation": {"color": [0.28, 0.04, 0.16], "scale": 3, "strength": 0.5},
+  "subsurface": {"weight": 0.5, "radius_m": [0.03, 0.01, 0.015]},
+  "roughness": {"value": 0.5, "variation": 0.1},
+  "coat": {"weight": 0.8, "roughness": 0.1},
+  "liquid": {"patch_scale": 4, "coverage": 0.6, "film_follow": 0.7}
+ },
+ "attached_parts": [
+  {"id": "foot_l", "primitive": "capsule", "anchor": "leg_l", "size_m": [0.12, 0.2, 0.1], "offset_m": [0.02, -0.04, -0.02],
+   "material": {"base_color": [0.3, 0.05, 0.14], "subsurface": {"weight": 0.4, "radius_m": [0.03, 0.01, 0.015]}, "roughness": {"value": 0.55}, "coat": {"weight": 0.3, "roughness": 0.12}}},
+  {"id": "foot_r", "primitive": "capsule", "anchor": "leg_r", "size_m": [0.12, 0.2, 0.1], "offset_m": [-0.02, -0.04, -0.02], "material": "body"}
+ ],
+ "anchors": [
+  {"name": "face", "t": 0.6, "angle_deg": 0},
+  {"name": "eye_l", "t": 0.68, "angle_deg": 25},
+  {"name": "eye_r", "t": 0.68, "angle_deg": -25},
+  {"name": "mouth", "t": 0.5, "angle_deg": 0},
+  {"name": "arm_l", "t": 0.42, "angle_deg": 90},
+  {"name": "arm_r", "t": 0.42, "angle_deg": -90},
+  {"name": "leg_l", "t": 0.08, "angle_deg": 35},
+  {"name": "leg_r", "t": 0.08, "angle_deg": -35}
+ ],
+ "bake": {
+  "angles_deg": [15],
+  "poses": [{"id": "squash", "curl": 0.04, "squash": 0.92}],
+  "resolution": [1920, 1080], "samples": 64, "shadow_samples": 24, "denoise": true, "seed": 11,
+  "lighting_rig": "soft3pt_v1",
+  "camera": {"focal_mm": 50, "frame_fill": 0.7, "elevation_deg": 10, "target_t": 0.5}
+ }
+}

@@ -9,9 +9,12 @@ from uc.util import sha256_text
 from uc.adapters.threejs import ThreeJSAdapter
 from uc.adapters.ffcard import FFCardAdapter
 from uc import encoders
+sys.path.insert(0, str(UC / "stages" / "asset_blender"))
+import stage as asset_stage
 
 CURRENT = {"adapter:threejs": ThreeJSAdapter.version, "adapter:ffcard": FFCardAdapter.version,
-           "chunk_encode": encoders.CHUNK_IMPL, "finish_visual+master": encoders.FINISH_IMPL + "|" + encoders.MASTER_IMPL}
+           "chunk_encode": encoders.CHUNK_IMPL, "finish_visual+master": encoders.FINISH_IMPL + "|" + encoders.MASTER_IMPL,
+           "asset:blender": asset_stage.IMPL}
 REG = UC / "registry" / "impl_versions.json"
 
 

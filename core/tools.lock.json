@@ -38,6 +38,12 @@
   ],
   "pin": "engine_env/ffmpeg_pin.json (BtbN GPL static build, sha256-verified by tools/gh_setup_ffmpeg.sh)"
  },
+ "blender": {
+  "version": "4.5.18",
+  "series": "4.5 LTS",
+  "arch": "x86_64 only (official builds)",
+  "pin": "engine_env/blender_pin.json (official tarball, sha256-verified by tools/gh_setup_blender.sh); used only by core/stages/asset_blender"
+ },
  "engine_env_package_json": {
   "dependencies": {
    "three": "0.187.0",

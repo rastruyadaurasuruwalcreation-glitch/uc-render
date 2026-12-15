@@ -15,7 +15,7 @@ Hark learns any reference video deeply and honestly; GitHub makes original daily
 The maker of a change never passes it. Every change: tests written first, CI green, reviewed by the other party. Every video: QC gates pass, Hark reviews against the niche profile, the operator judges.
 
 ## Repository layout
-- `core/`: the ONE canonical core (code `uc/`, `schemas/`, `registry/`, `tests/`, `fixtures/`, `kit/`, `tools/`, `templates/`, `engine_env/` pins).
+- `core/`: the ONE canonical core (code `uc/`, `schemas/`, `registry/`, `tests/`, `fixtures/`, `kit/`, `tools/`, `templates/`, `engine_env/` pins, `stages/` (asset stage: `stages/asset_blender`), `specs/` (original public asset specs)).
 - `package/`: Hark export package sources (built by `.github/workflows/package.yml`).
 - `docs/`: GUIDE, SETUP, THIRD_PARTY, RECONCILIATION. `STATUS.md`: current state.
 - Never add a second copy of the core, a side-channel workflow, private references, credentials or unlicensed assets.

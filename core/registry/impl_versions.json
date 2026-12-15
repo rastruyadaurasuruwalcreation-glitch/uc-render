@@ -41,6 +41,15 @@
     "uc/finish.py": "b13df14a67d5cb3228c5716c226c7b3705f1d4252d3d5e73c231aecfd305deaa",
     "uc/encoders.py": "f9eb7da75fcddda11b7b4a69e445edaf6adc478f7acdd3ee0c625402ec3d13f2"
    }
+  },
+  "asset:blender": {
+   "version": "uc.asset-blender/1",
+   "files": [
+    "stages/asset_blender/blender_build.py"
+   ],
+   "sha256": {
+    "stages/asset_blender/blender_build.py": "b2448caecf072cb50c458b96a1539be8268b88a8ce0956a23512a376f374cb80"
+   }
   }
  }
 }

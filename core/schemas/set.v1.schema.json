@@ -1,0 +1,22 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "uc.set/1",
+ "title": "Universal Creator set (environment) spec v1: SKELETON ONLY (M1). No builder exists yet; validated so later milestones extend one contract instead of inventing a second.",
+ "type": "object",
+ "required": ["schema", "id", "recipe", "dimensions", "bake"],
+ "properties": {
+  "schema": {"const": "uc.set/1"},
+  "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+  "origin": {"type": "string"},
+  "recipe": {"type": "string", "description": "set recipe id (none implemented yet)"},
+  "dimensions": {"type": "object", "required": ["width_m", "depth_m", "height_m"],
+   "properties": {"width_m": {"type": "number", "exclusiveMinimum": 0}, "depth_m": {"type": "number", "exclusiveMinimum": 0}, "height_m": {"type": "number", "exclusiveMinimum": 0}}},
+  "surface_layers": {"type": "array", "items": {"type": "object", "required": ["type"]}},
+  "materials": {"type": "object"},
+  "props": {"type": "array", "items": {"type": "object", "required": ["id"]}},
+  "anchors": {"type": "array", "items": {"type": "object", "required": ["name"]}},
+  "bake": {"type": "object", "required": ["resolution", "lighting_rig", "camera"],
+   "properties": {"resolution": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 16}},
+                  "lighting_rig": {"type": "string"}, "camera": {"type": "object"}}}
+ }
+}

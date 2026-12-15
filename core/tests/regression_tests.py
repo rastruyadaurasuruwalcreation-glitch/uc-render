@@ -166,12 +166,15 @@ def r05(tmp):
         problems.append(f"node: lock {lock['node']['packages']} package.json {pkg} package-lock {plock}")
     if lock["ffmpeg"]["version"] != pin["version"]:
         problems.append(f"ffmpeg: lock {lock['ffmpeg']['version']} pin {pin['version']}")
+    bpin = json.loads((UC / "engine_env" / "blender_pin.json").read_text())
+    if lock["blender"]["version"] != bpin["version"]:
+        problems.append(f"blender: lock {lock['blender']['version']} pin {bpin['version']}")
     if lock.get("uc_version") != _uc.__version__:
         problems.append(f"uc_version: lock {lock.get('uc_version')} code {_uc.__version__}")
     if pyreq is None or lock["python"].get("analyzer_packages") != pyreq:
         problems.append(f"python analyzer: lock {lock['python'].get('analyzer_packages')} requirements {pyreq}")
     assert not problems, problems
-    return {"node": pkg, "ffmpeg": pin["version"], "uc": _uc.__version__, "analyzer": pyreq}
+    return {"node": pkg, "ffmpeg": pin["version"], "blender": bpin["version"], "uc": _uc.__version__, "analyzer": pyreq}
 
 
 @test("R06_proxy_render_size_exact")

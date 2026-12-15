@@ -1,0 +1,129 @@
+# M1 asset stage tests (15 Dec 2026). Exec'd by run_tests.py (shares its helpers). No Blender needed: a stand-in
+# executable writes the files the real builder writes. The real Blender build is checked by `stage.py verify` in
+# .github/workflows/uc_asset_build.yml (the Blender-dependent test; runs only there).
+sys.path.insert(0, str(UC / "stages" / "asset_blender"))
+import stage as AS   # noqa: E402
+from uc.jsonschema_lite import check as _check   # noqa: E402
+from uc.util import hash_obj as _hash_obj   # noqa: E402
+
+_SPECS = UC / "specs" / "examples"
+
+
+def _spec(name="tongue"):
+    return json.loads((_SPECS / f"{name}.character.json").read_text())
+
+
+_FAKE = r'''#!PYTHON
+import json, struct, sys, zlib
+a = sys.argv; job = json.load(open(a[a.index("--") + 1])); s = job["spec"]; out = job["out"]; w, h = job["resolution"]
+cfg = json.load(open(sys.argv[0] + ".json")); open(cfg["counter"], "a").write("x")
+def png(path, depth, ctype):
+    ihdr = struct.pack(">IIBBBBB", w, h, depth, ctype, 0, 0, 0)
+    ch = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+    open(path, "wb").write(b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", ihdr) + ch(b"IEND", b""))
+open(f"{out}/{s['id']}.blend", "wb").write(b"BLENDER-fake")
+recs = []
+for r in job["renders"]:
+    rid = f"{s['id']}_a{int(round(r['angle'])) % 360:03d}_{r['pose']['id']}"
+    png(f"{out}/{rid}_body.png", 8, 6); png(f"{out}/{rid}_shadow.png", 8, 6)
+    if not cfg.get("skip_mask"): png(f"{out}/{rid}_mask.png", 16, 0)
+    open(f"{out}/{rid}_depth.exr", "wb").write(b"v/1\x01fake")
+    an = {x["name"]: {"world_m": [0, 0, 0], "normal": [0, -1, 0], "pixel": [w / 2, h / 2], "facing_camera": True} for x in s["anchors"]}
+    an["ground_contact"] = {"world_m": [0, 0, 0], "normal": [0, 0, -1], "pixel": [w / 2, h - 1], "facing_camera": True}
+    recs.append({"render": rid, "image_size": [w, h], "anchors": an})
+json.dump({"schema": "uc.anchors/1", "renders": recs}, open(f"{out}/anchors.json", "w"))
+json.dump({"blender_version": cfg["version"], "setup_s": 0.1, "total_s": 0.2, "denoiser": "OPENIMAGEDENOISE",
+           "warnings": [], "renders": [{"id": x["render"], "body_s": 0.05, "shadow_s": 0.05} for x in recs]}, open(f"{out}/build_log.json", "w"))
+'''
+
+
+def _fake_blender(tmp, **cfg):
+    exe = tmp / "fake_blender"; exe.write_text(_FAKE.replace("PYTHON", sys.executable)); exe.chmod(0o755)
+    cfg = {"counter": str(tmp / "calls"), "version": AS.PIN["version"], **cfg}
+    (tmp / "fake_blender.json").write_text(json.dumps(cfg)); (tmp / "calls").write_text("")
+    return exe, lambda: len((tmp / "calls").read_text())
+
+
+@test("U01_character_spec_schema")
+def u01(tmp):
+    out = {}
+    for n in ("tongue", "tongue_stubby"):
+        AS.load_spec(_SPECS / f"{n}.character.json"); out[n] = "valid"
+    bad = _spec(); del bad["material"]; bad["surface_layers"].append({"type": "spikes"}); bad["bake"]["resolution"] = [1920]
+    bad["bake"]["lighting_rig"] = "studio9"
+    errs = _check(bad, "character.v1.schema.json")
+    for needle in ("'material' is required", "surface_layers[6]: matches 0 of oneOf", "resolution: fewer than 2 items", "lighting_rig: 'studio9' not in"):
+        assert any(needle in e for e in errs), (needle, errs)
+    out["invalid_named"] = len(errs)
+    p = tmp / "x.character.json"; s = _spec("tongue_stubby"); s["attached_parts"][0]["anchor"] = "tail"; p.write_text(json.dumps(s))
+    try:
+        AS.load_spec(p); raise AssertionError("unknown anchor accepted")
+    except AS.StageError as e:
+        assert "unknown anchors ['foot_l']" in str(e), e
+    st = {"schema": "uc.set/1", "id": "kitchen", "recipe": "room_box", "dimensions": {"width_m": 4, "depth_m": 3, "height_m": 2.6},
+          "bake": {"resolution": [1920, 1080], "lighting_rig": "soft3pt_v1", "camera": {}}}
+    assert _check(st, "set.v1.schema.json") == []
+    st2 = dict(st); del st2["bake"]
+    assert _check(st2, "set.v1.schema.json") == ["$: 'bake' is required"]
+    out["set_skeleton"] = "valid / missing bake refused"; out["unknown_anchor"] = "refused"
+    return out
+
+
+@test("U02_asset_cache_identity")
+def u02(tmp):
+    s = _spec(); k = AS.cache_key(s, "smoke")
+    shuffled = json.loads(json.dumps(dict(reversed(list(s.items())))))
+    assert AS.cache_key(shuffled, "smoke") == k, "key depends on key order"
+    s2 = _spec(); s2["bake"]["seed"] += 1
+    assert AS.cache_key(s2, "smoke") != k and AS.cache_key(s, "preview") != k and AS.cache_key(_spec("tongue_stubby"), "smoke") != k
+    impl, pin = AS.IMPL, AS.PIN
+    try:
+        AS.IMPL = impl + "-next"; assert AS.cache_key(s, "smoke") != k, "builder version not in key"
+        AS.IMPL = impl; AS.PIN = json.loads(json.dumps(pin)); AS.PIN["assets"]["linux64"]["sha256"] = "0" * 64
+        assert AS.cache_key(s, "smoke") != k, "Blender pin not in key"
+    finally:
+        AS.IMPL, AS.PIN = impl, pin
+    assert AS.cache_key(_spec(), "smoke") == k
+    j = AS.job_for(s, "smoke"); jp = AS.job_for(s, "preview"); jf = AS.job_for(s, "final")
+    assert len(j["renders"]) == 1 and j["resolution"] == [1920, 1080] and jp["resolution"] == [640, 360]
+    assert len(jf["renders"]) == len(s["bake"]["angles_deg"]) * len(s["bake"]["poses"])
+    return {"key": k[:16], "stable": "key order", "changes_with": ["spec value", "quality", "variant", "impl", "blender pin"]}
+
+
+@test("U03_asset_manifest_and_rebuild_skip")
+def u03(tmp):
+    exe, calls = _fake_blender(tmp); spec_p = _SPECS / "tongue.character.json"; root = tmp / "out"
+    rc, m = AS.build(spec_p, root, "smoke", str(exe), install_s=1.5)
+    assert rc == 0 and not m["failures"] and calls() == 1, m
+    d = root / "tongue" / "smoke"; man = json.loads((d / "asset_manifest.json").read_text())
+    assert _check(man, "asset_manifest.v1.schema.json") == []
+    assert man["spec_sha256"] == _hash_obj(_spec()) and man["cache_key"] == AS.cache_key(_spec(), "smoke") and man["spec_file"] == "tongue.character.json"
+    assert man["blender"]["version"] == AS.PIN["version"] and man["blender"]["matches_pin"] and man["impl"] == AS.IMPL
+    names = [o["path"] for o in man["outputs"]]
+    assert names == AS.expected_outputs(_spec(), AS.job_for(_spec(), "smoke")) and len(names) == 6, names
+    assert AS.verify(d) == [], AS.verify(d)
+    met = json.loads((d / "metrics.json").read_text())
+    assert met["install_s"] == 1.5 and met["cached"] is False and "output_bytes" in met and met["render_s"] == 0.1
+    rc, m = AS.build(spec_p, root, "smoke", str(exe))
+    assert rc == 0 and m["cached"] and calls() == 1, "unchanged spec was rebuilt"
+    (d / names[2]).write_bytes(b"tampered")
+    assert any("hash mismatch" in x for x in AS.verify(d))
+    rc, m = AS.build(spec_p, root, "smoke", str(exe))
+    assert rc == 0 and not m["cached"] and calls() == 2, "changed output was not rebuilt"
+    (tmp / "b").mkdir(); exe2, _ = _fake_blender(tmp / "b", skip_mask=True)
+    rc, m = AS.build(spec_p, tmp / "out2", "smoke", str(exe2))
+    assert rc == 1 and any("missing outputs" in f and "_mask.png" in f for f in m["failures"]), m
+    assert not (tmp / "out2" / "tongue" / "smoke" / "asset_manifest.json").exists(), "manifest written for a failed build"
+    (tmp / "c").mkdir(); exe3, _ = _fake_blender(tmp / "c", version="4.3.2")
+    rc, m = AS.build(spec_p, tmp / "out3", "smoke", str(exe3))
+    d3 = tmp / "out3" / "tongue" / "smoke"
+    assert rc == 0 and json.loads((d3 / "asset_manifest.json").read_text())["blender"]["matches_pin"] is False
+    assert any("pin is" in x for x in AS.verify(d3)) and not AS.cached(d3, AS.cache_key(_spec(), "smoke"))
+    foreign = tmp / "out4" / "tongue" / "smoke"; foreign.mkdir(parents=True); (foreign / "keep.txt").write_text("x")
+    try:
+        AS.build(spec_p, tmp / "out4", "smoke", str(exe)); raise AssertionError("cleared a foreign folder")
+    except AS.StageError as e:
+        assert "refusing to clear" in str(e)
+    assert (foreign / "keep.txt").exists()
+    return {"outputs": names, "cached_second_run": True, "tampered_output": "rebuilt", "missing_mask": "failed, no manifest",
+            "unpinned_blender": "matches_pin false, never a cache hit", "foreign_folder": "refused, untouched"}

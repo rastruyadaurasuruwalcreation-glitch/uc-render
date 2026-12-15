@@ -1,0 +1,67 @@
+# Universal Creator - asset build (M1): one character spec -> pinned Blender (official 4.5 LTS, sha256-verified, cached)
+# -> core/stages/asset_blender (master .blend, RGBA body render, shadow, depth EXR, 16-bit mask, anchors.json,
+# asset_manifest.json) -> Blender-dependent verification -> metrics.json -> artifact. Specs are original public designs
+# under core/specs/; no reference material, no secrets. Inputs never interpolated into run: scripts (env only, regex-validated).
+name: uc-asset-build
+run-name: uc-asset-build ${{ inputs.spec }} ${{ inputs.quality }}
+on:
+  workflow_dispatch:
+    inputs:
+      spec: {description: "character spec path under core/ (specs/.../*.character.json)", required: true, default: "specs/examples/tongue.character.json"}
+      quality: {description: "smoke | preview | final", required: true, default: "smoke"}
+permissions: {contents: read}
+defaults:
+  run: {shell: bash, working-directory: core}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      UC_SPEC: ${{ inputs.spec }}
+      UC_QUALITY: ${{ inputs.quality }}
+    steps:
+      - name: Validate inputs (regex; fail closed)
+        working-directory: .
+        run: |
+          set -euo pipefail
+          [[ "$UC_SPEC" =~ ^specs/[a-z0-9_/-]+\.character\.json$ && "$UC_SPEC" != *..* ]] || { echo "bad spec path"; exit 1; }
+          [[ "$UC_QUALITY" =~ ^(smoke|preview|final)$ ]] || { echo "bad quality"; exit 1; }
+          [ "$(uname -m)" = x86_64 ] || { echo "x86_64 runner required"; exit 1; }
+      - uses: actions/checkout@v4
+      - name: System libraries for headless Blender
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends time libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libgl1 libegl1 libx11-6 libxext6 >/dev/null
+      - name: Cache pinned Blender tarball
+        uses: actions/cache@v4
+        with: {path: ~/uc-blender-dl, key: "blender-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('core/engine_env/blender_pin.json') }}"}
+      - name: Pinned Blender (sha256-verified)
+        run: |
+          set -euo pipefail
+          t0=$(date +%s.%N)
+          BL=$(bash tools/gh_setup_blender.sh engine_env/blender_pin.json "$HOME/uc-blender-dl" "$HOME/uc-blender")
+          echo "UC_BLENDER=$BL" >> "$GITHUB_ENV"
+          echo "UC_INSTALL_S=$(python3 -c "import sys;print(round($(date +%s.%N)-$t0,2))")" >> "$GITHUB_ENV"
+          "$BL" -b --factory-startup --version | sed -n 1p
+      - name: Cache key (spec + quality + builder version + Blender pin)
+        id: key
+        run: echo "key=$(python3 stages/asset_blender/stage.py key "$UC_SPEC" --quality "$UC_QUALITY")" >> "$GITHUB_OUTPUT"
+      - name: Cached outputs for this exact key
+        uses: actions/cache@v4
+        with: {path: core/out/assets, key: "asset-${{ steps.key.outputs.key }}"}
+      - name: Build asset
+        run: |
+          set -euo pipefail
+          python3 stages/asset_blender/stage.py build "$UC_SPEC" --out out/assets --quality "$UC_QUALITY" \
+            --blender "$UC_BLENDER" --install-s "$UC_INSTALL_S" --blender-dir "$HOME/uc-blender"
+      - name: Verify outputs (Blender-dependent test - runs only here)
+        run: |
+          set -euo pipefail
+          D=$(dirname "$(ls out/assets/*/"$UC_QUALITY"/asset_manifest.json)")
+          python3 stages/asset_blender/stage.py verify "$D"
+          df -h / | tail -1
+      - name: Outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "asset-${{ github.run_id }}", path: core/out/assets, retention-days: 30, if-no-files-found: warn}

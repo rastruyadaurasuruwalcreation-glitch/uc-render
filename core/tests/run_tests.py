@@ -1389,6 +1389,7 @@ def a06(tmp):
 
 exec(open(HERE / "phase_b2_tests.py").read())
 exec(open(HERE / "regression_tests.py").read())
+exec(open(HERE / "asset_tests.py").read())
 
 
 if __name__ == "__main__":

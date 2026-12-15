@@ -1,0 +1,6 @@
+{"source": "Blender Foundation official release (download.blender.org)", "series": "4.5 LTS", "version": "4.5.18",
+ "licence": "GPL-2.0-or-later (Blender); downloaded at run time, never vendored or modified",
+ "assets": {"linux64": {"name": "blender-4.5.18-linux-x64.tar.xz",
+                        "url": "https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz",
+                        "sha256": "1109ac2261edee8d1074283ddefc6f150a7590e1d6c73ac00144ce64cc81ffad", "bytes": 377791068}},
+ "checked": "2026-12-15 (sha256 from https://download.blender.org/release/Blender4.5/blender-4.5.18.sha256 and re-hashed after download)"}

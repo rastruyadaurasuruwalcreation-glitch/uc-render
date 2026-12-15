@@ -1,0 +1,25 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "uc.asset_manifest/1",
+ "title": "Asset build manifest (core/stages/asset_blender): stable asset identity + cache key + output hashes",
+ "type": "object",
+ "required": ["schema", "asset_id", "kind", "cache_key", "impl", "spec_file", "spec_sha256", "quality", "blender", "renders", "outputs", "created"],
+ "additionalProperties": false,
+ "properties": {
+  "schema": {"const": "uc.asset_manifest/1"},
+  "asset_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+  "kind": {"enum": ["character"]},
+  "cache_key": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "impl": {"type": "string"},
+  "spec_file": {"type": "string", "pattern": "^[^/]+$"},
+  "spec_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "quality": {"enum": ["smoke", "preview", "final"]},
+  "blender": {"type": "object", "required": ["version", "pin_version", "pin_sha256", "matches_pin"], "additionalProperties": false,
+   "properties": {"version": {"type": "string"}, "pin_version": {"type": "string"}, "pin_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                  "matches_pin": {"type": "boolean"}, "denoiser": {"type": ["string", "null"]}}},
+  "renders": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+  "outputs": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["path", "sha256", "bytes"], "additionalProperties": false,
+   "properties": {"path": {"type": "string", "pattern": "^[^/]+$"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "bytes": {"type": "integer", "minimum": 1}}}},
+  "created": {"type": "string"}
+ }
+}
