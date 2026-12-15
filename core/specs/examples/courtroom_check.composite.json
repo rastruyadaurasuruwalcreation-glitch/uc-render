@@ -1,0 +1,13 @@
+{
+ "schema": "uc.composite_check/1",
+ "id": "courtroom_check",
+ "origin": "M2 check that Tongue and Pepper belong in the courtroom (bodies only: faces and limbs come in M3)",
+ "set": "courtroom",
+ "quality": "final",
+ "plate": "dof",
+ "shadow_strength": 0.85,
+ "characters": [
+  {"asset": "tongue", "render": "tongue_a035_rest", "mark": "left"},
+  {"asset": "pepper", "render": "pepper_a010_lean", "mark": "right"}
+ ]
+}

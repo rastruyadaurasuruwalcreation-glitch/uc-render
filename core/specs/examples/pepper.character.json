@@ -1,0 +1,521 @@
+{
+ "schema": "uc.character/1",
+ "id": "pepper",
+ "origin": "original design for Universal Creator (no reference frames used); public example spec",
+ "recipe": "lofted_profile",
+ "dimensions": {
+  "height_m": 1.25,
+  "width_m": 0.46,
+  "depth_m": 0.44
+ },
+ "profile": {
+  "width": [
+   [
+    0,
+    0.14
+   ],
+   [
+    0.12,
+    0.42
+   ],
+   [
+    0.35,
+    0.72
+   ],
+   [
+    0.65,
+    0.93
+   ],
+   [
+    0.88,
+    1.0
+   ],
+   [
+    1,
+    0.9
+   ]
+  ],
+  "depth": [
+   [
+    0,
+    0.14
+   ],
+   [
+    0.12,
+    0.42
+   ],
+   [
+    0.35,
+    0.72
+   ],
+   [
+    0.65,
+    0.93
+   ],
+   [
+    0.88,
+    1.0
+   ],
+   [
+    1,
+    0.9
+   ]
+  ],
+  "cross_section_exponent": 2.0,
+  "cap_base": 0.06,
+  "cap_tip": 0.1,
+  "front_flatten": 0.0,
+  "bend": [
+   [
+    0,
+    0.15,
+    0.05
+   ],
+   [
+    0.25,
+    0.055,
+    0.01
+   ],
+   [
+    0.5,
+    0.0,
+    0.0
+   ],
+   [
+    1,
+    0.0,
+    0.0
+   ]
+  ],
+  "rings": 160,
+  "segments": 128,
+  "subdivision": 2
+ },
+ "surface_layers": [
+  {
+   "type": "crease",
+   "count": 4,
+   "depth_m": 0.014,
+   "width_rad": 0.22,
+   "t_range": [
+    0.08,
+    0.97
+   ],
+   "phase_deg": 45,
+   "twist": 0.12,
+   "wobble": 0.5,
+   "depth_jitter": 0.7,
+   "seed": 5
+  },
+  {
+   "type": "crease",
+   "count": 3,
+   "depth_m": 0.006,
+   "width_rad": 0.12,
+   "t_range": [
+    0.55,
+    0.99
+   ],
+   "phase_deg": 100,
+   "twist": -0.05,
+   "wobble": 0.8,
+   "depth_jitter": 0.9,
+   "seed": 11
+  },
+  {
+   "type": "noise",
+   "mode": "geometry",
+   "amplitude": 0.008,
+   "scale": 3.0,
+   "seed": 4
+  },
+  {
+   "type": "noise",
+   "mode": "bump",
+   "amplitude": 0.04,
+   "scale": 45
+  }
+ ],
+ "material": {
+  "base_color": [
+   0.42,
+   0.012,
+   0.008
+  ],
+  "gradient": {
+   "color": [
+    0.3,
+    0.008,
+    0.01
+   ],
+   "t_range": [
+    0.8,
+    1.0
+   ],
+   "strength": 0.5
+  },
+  "color_variation": {
+   "color": [
+    0.2,
+    0.004,
+    0.006
+   ],
+   "scale": 3,
+   "strength": 0.55
+  },
+  "cavity": {
+   "color": [
+    0.14,
+    0.0,
+    0.004
+   ],
+   "strength": 0.7,
+   "contrast": 0.03
+  },
+  "subsurface": {
+   "weight": 0.25,
+   "radius_m": [
+    0.03,
+    0.004,
+    0.003
+   ]
+  },
+  "roughness": {
+   "value": 0.3,
+   "variation": 0.08
+  },
+  "coat": {
+   "weight": 1.0,
+   "roughness": 0.03,
+   "ior": 1.5,
+   "roughness_variation": 0.02,
+   "variation_scale": 12
+  },
+  "transmission": 0
+ },
+ "attached_parts": [
+  {
+   "id": "calyx",
+   "primitive": "lofted",
+   "anchor": "top",
+   "offset_m": [
+    0,
+    0,
+    -0.07
+   ],
+   "dimensions": {
+    "height_m": 0.12,
+    "width_m": 0.4,
+    "depth_m": 0.4
+   },
+   "profile": {
+    "width": [
+     [
+      0,
+      1.0
+     ],
+     [
+      0.4,
+      0.7
+     ],
+     [
+      1,
+      0.3
+     ]
+    ],
+    "depth": [
+     [
+      0,
+      1.0
+     ],
+     [
+      0.4,
+      0.7
+     ],
+     [
+      1,
+      0.3
+     ]
+    ],
+    "cross_section_exponent": 2.0,
+    "cap_base": 0.2,
+    "cap_tip": 0.3,
+    "rings": 48,
+    "segments": 96,
+    "subdivision": 2
+   },
+   "surface_layers": [
+    {
+     "type": "crease",
+     "count": 5,
+     "depth_m": 0.045,
+     "width_rad": 0.35,
+     "t_range": [
+      0.0,
+      0.6
+     ],
+     "edge": 0.3,
+     "wobble": 0.3,
+     "depth_jitter": 0.4,
+     "seed": 2
+    },
+    {
+     "type": "noise",
+     "mode": "geometry",
+     "amplitude": 0.004,
+     "scale": 20,
+     "seed": 6
+    },
+    {
+     "type": "noise",
+     "mode": "bump",
+     "amplitude": 0.1,
+     "scale": 60
+    }
+   ],
+   "material": {
+    "base_color": [
+     0.08,
+     0.2,
+     0.03
+    ],
+    "color_variation": {
+     "color": [
+      0.16,
+      0.28,
+      0.05
+     ],
+     "scale": 8,
+     "strength": 0.5
+    },
+    "cavity": {
+     "color": [
+      0.02,
+      0.06,
+      0.01
+     ],
+     "strength": 0.6,
+     "contrast": 0.03
+    },
+    "subsurface": {
+     "weight": 0.15,
+     "radius_m": [
+      0.004,
+      0.01,
+      0.003
+     ]
+    },
+    "roughness": {
+     "value": 0.45,
+     "variation": 0.1
+    },
+    "coat": {
+     "weight": 0.6,
+     "roughness": 0.12
+    }
+   }
+  },
+  {
+   "id": "stem",
+   "primitive": "lofted",
+   "anchor": "top",
+   "offset_m": [
+    0,
+    0,
+    0.0
+   ],
+   "dimensions": {
+    "height_m": 0.24,
+    "width_m": 0.055,
+    "depth_m": 0.055
+   },
+   "profile": {
+    "width": [
+     [
+      0,
+      1.4
+     ],
+     [
+      0.2,
+      1.0
+     ],
+     [
+      1,
+      0.85
+     ]
+    ],
+    "depth": [
+     [
+      0,
+      1.4
+     ],
+     [
+      0.2,
+      1.0
+     ],
+     [
+      1,
+      0.85
+     ]
+    ],
+    "cross_section_exponent": 2.0,
+    "cap_base": 0.05,
+    "cap_tip": 0.06,
+    "bend": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0.4,
+      0.05,
+      0.0
+     ],
+     [
+      1,
+      0.45,
+      0.1
+     ]
+    ],
+    "rings": 48,
+    "segments": 32,
+    "subdivision": 2
+   },
+   "surface_layers": [
+    {
+     "type": "crease",
+     "count": 6,
+     "depth_m": 0.0025,
+     "width_rad": 0.25,
+     "t_range": [
+      0.0,
+      0.97
+     ],
+     "wobble": 0.2,
+     "seed": 3
+    },
+    {
+     "type": "noise",
+     "mode": "bump",
+     "amplitude": 0.08,
+     "scale": 80
+    }
+   ],
+   "material": {
+    "base_color": [
+     0.11,
+     0.19,
+     0.035
+    ],
+    "gradient": {
+     "color": [
+      0.25,
+      0.22,
+      0.08
+     ],
+     "t_range": [
+      0.75,
+      1.0
+     ],
+     "strength": 0.7
+    },
+    "subsurface": {
+     "weight": 0.1,
+     "radius_m": [
+      0.003,
+      0.006,
+      0.002
+     ]
+    },
+    "roughness": {
+     "value": 0.55,
+     "variation": 0.1
+    },
+    "coat": {
+     "weight": 0.3,
+     "roughness": 0.2
+    }
+   }
+  }
+ ],
+ "anchors": [
+  {
+   "name": "top",
+   "t": 1.0,
+   "angle_deg": 0
+  },
+  {
+   "name": "face",
+   "t": 0.64,
+   "angle_deg": 0
+  },
+  {
+   "name": "eye_l",
+   "t": 0.72,
+   "angle_deg": 22
+  },
+  {
+   "name": "eye_r",
+   "t": 0.72,
+   "angle_deg": -22
+  },
+  {
+   "name": "mouth",
+   "t": 0.55,
+   "angle_deg": 0
+  },
+  {
+   "name": "arm_l",
+   "t": 0.6,
+   "angle_deg": 90
+  },
+  {
+   "name": "arm_r",
+   "t": 0.6,
+   "angle_deg": -90
+  },
+  {
+   "name": "leg_l",
+   "t": 0.2,
+   "angle_deg": 40
+  },
+  {
+   "name": "leg_r",
+   "t": 0.2,
+   "angle_deg": -40
+  }
+ ],
+ "bake": {
+  "angles_deg": [
+   10,
+   35
+  ],
+  "poses": [
+   {
+    "id": "rest",
+    "curl": 0.04
+   },
+   {
+    "id": "lean",
+    "curl": 0.03,
+    "lean": 0.07
+   }
+  ],
+  "resolution": [
+   1920,
+   1080
+  ],
+  "samples": 96,
+  "shadow_samples": 32,
+  "denoise": true,
+  "seed": 11,
+  "lighting_rig": "soft_wet_v2",
+  "camera": {
+   "focal_mm": 50,
+   "frame_fill": 0.78,
+   "elevation_deg": 8,
+   "target_t": 0.5
+  }
+ }
+}
