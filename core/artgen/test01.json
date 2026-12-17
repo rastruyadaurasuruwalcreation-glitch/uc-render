@@ -1,0 +1,11 @@
+{
+  "schema": "uc.artgen/0.1",
+  "purpose": "Method test 01: can a free Apache-2.0 model make the room and the two bodies at the target quality? Faces/limbs are NOT generated (drawn later as vector).",
+  "model": {"diffusion": "leejet/Z-Image-Turbo-GGUF/z_image_turbo-Q4_K.gguf", "llm": "unsloth/Qwen3-4B-Instruct-2507-GGUF/Qwen3-4B-Instruct-2507-Q4_K_M.gguf", "vae": "Comfy-Org/z_image_turbo/split_files/vae/ae.safetensors", "licence": "Apache-2.0 (all three)"},
+  "sampler": {"steps": 8, "cfg": 1.0, "rng": "cpu"},
+  "jobs": {
+    "room": {"w": 1344, "h": 768, "seeds": [11, 12], "prompt": "Wide shot of an empty whimsical courtroom built inside a giant cartoon mouth, judge's bench made of polished wood, small wooden benches and a witness stand, rounded tooth-shaped pillars along pink gum-coloured walls, a large tongue-shaped red carpet, brass lamps, framed pictures, potted plant, scales of justice on the bench, teal and gold accents, no people, no characters, 3D animated feature film background, soft warm bounce light, gentle sunlight from a high window, rich detail, cosy and colourful, slight depth of field"},
+    "tongue": {"w": 768, "h": 1024, "seeds": [21, 22], "prompt": "Full body of a cute cartoon tongue character standing upright, chubby rounded tongue shape with a soft centre groove, warm pink, soft matte clay-like material with fine subtle bumps, gentle subsurface glow, no face, no eyes, no mouth, no arms, no legs, plain flat light grey background, soft key light from upper left, 3D animated feature film character, clean silhouette"},
+    "pepper": {"w": 768, "h": 1024, "seeds": [31, 32], "prompt": "Full body of a cute cartoon red chili pepper character standing upright, plump curved pepper body with a small curly green stem on top, saturated red, soft matte surface with only a faint satin sheen, no face, no eyes, no mouth, no arms, no legs, plain flat light grey background, soft key light from upper left, 3D animated feature film character, clean silhouette"}
+  }
+}

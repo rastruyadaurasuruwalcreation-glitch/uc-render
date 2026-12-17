@@ -1,0 +1,32 @@
+name: artgen_test
+on:
+  push:
+    branches: [m3/artgen-test]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  gen:
+    strategy: {fail-fast: false, matrix: {job: [room, tongue, pepper]}}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: tools
+        run: |
+          nproc; free -g
+          curl -sSL -o sd.zip https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1255-4e8a6eb/sd-master-4e8a6eb-bin-Linux-Ubuntu-24.04-x86_64.zip
+          sha256sum sd.zip; mkdir sd && cd sd && unzip -q ../sd.zip && ls -R | head -30
+      - name: models
+        run: |
+          mkdir m && cd m
+          curl -sSL -o z_image_turbo-Q4_K.gguf https://huggingface.co/leejet/Z-Image-Turbo-GGUF/resolve/main/z_image_turbo-Q4_K.gguf
+          curl -sSL -o Qwen3-4B-Instruct-2507-Q4_K_M.gguf https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+          curl -sSL -o ae.safetensors https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors
+          ls -la
+      - name: generate
+        run: |
+          SD=$(find sd -name sd-cli -type f | head -1); chmod +x $SD; export LD_LIBRARY_PATH=$(dirname $SD)
+          python3 core/artgen/artgen.py core/artgen/test01.json ${{ matrix.job }} m $SD out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "artgen-${{ matrix.job }}", path: out, retention-days: 7}
