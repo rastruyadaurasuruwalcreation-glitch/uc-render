@@ -1,0 +1,172 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}#wrap{position:relative;width:1920px;height:1080px}canvas,svg{position:absolute;left:0;top:0}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body><div id="wrap"></div>
+<script type="module">
+// Brain + Heart at a round table in a pink organ lounge. Built only from code (Three.js 0.187), no AI, no images.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+const W = 1920, H = 1080, t0 = performance.now();
+const wrap = document.getElementById('wrap');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+wrap.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#e8a9a8');
+const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 100);
+cam.position.set(0, 2.75, 12.5); cam.lookAt(0, 2.45, 0);
+
+// ---------- improved Perlin noise ----------
+const P = new Uint8Array(512); { const p = [...Array(256).keys()]; let s = 1337; for (let i = 255; i > 0; i--) { s = (s * 16807) % 2147483647; const j = s % (i + 1); [p[i], p[j]] = [p[j], p[i]]; } for (let i = 0; i < 512; i++) P[i] = p[i & 255]; }
+const fade = t => t * t * t * (t * (t * 6 - 15) + 10), lerp = (a, b, t) => a + t * (b - a);
+const grad = (h, x, y, z) => { const u = (h & 15) < 8 ? x : y, v = (h & 15) < 4 ? y : ((h & 15) === 12 || (h & 15) === 14 ? x : z); return ((h & 1) ? -u : u) + ((h & 2) ? -v : v); };
+function noise(x, y, z) {
+  const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255; x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+  const u = fade(x), v = fade(y), w = fade(z), A = P[X] + Y, AA = P[A] + Z, AB = P[A + 1] + Z, B = P[X + 1] + Y, BA = P[B] + Z, BB = P[B + 1] + Z;
+  return lerp(lerp(lerp(grad(P[AA], x, y, z), grad(P[BA], x - 1, y, z), u), lerp(grad(P[AB], x, y - 1, z), grad(P[BB], x - 1, y - 1, z), u), v),
+    lerp(lerp(grad(P[AA + 1], x, y, z - 1), grad(P[BA + 1], x - 1, y, z - 1), u), lerp(grad(P[AB + 1], x, y - 1, z - 1), grad(P[BB + 1], x - 1, y - 1, z - 1), u), v), w);
+}
+const fbm = (x, y, z, o = 3) => { let a = 0, f = 1, m = 0.5; for (let i = 0; i < o; i++) { a += m * noise(x * f, y * f, z * f); f *= 2.03; m *= 0.5; } return a; };
+
+// ---------- canvas textures (bump / colour) ----------
+function canvasTex(w, h, fn, srgb = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); const im = g.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const [r, gg, b] = fn(x / w, y / h); const i = (y * w + x) * 4; im.data[i] = r; im.data[i + 1] = gg; im.data[i + 2] = b; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const fleshBump = canvasTex(512, 512, (u, v) => { const n = 128 + 120 * fbm(u * 6, v * 9, 0.3, 4); return [n, n, n]; }, false);
+const stoneBump = canvasTex(512, 256, (u, v) => { const n = 128 + 110 * fbm(u * 14, v * 30, 2.1, 4); return [n, n, n]; }, false);
+const fineBump = canvasTex(256, 256, (u, v) => { const n = 128 + 100 * fbm(u * 24, v * 24, 5.5, 3); return [n, n, n]; }, false);
+
+// ---------- lights ----------
+scene.add(new THREE.HemisphereLight('#ffe9e2', '#b05a64', 0.85));
+const key = new THREE.DirectionalLight('#fff1e0', 3.0); key.position.set(-4, 7, 6); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; Object.assign(key.shadow.camera, { left: -7, right: 7, top: 6, bottom: -3 }); key.shadow.bias = -0.0005;
+scene.add(key);
+const rim = new THREE.DirectionalLight('#ffd0e0', 1.1); rim.position.set(5, 4, -4); scene.add(rim);
+const warm = new THREE.PointLight('#ffcf9a', 18, 12, 2); warm.position.set(-1, 3.6, 3); scene.add(warm);
+
+// ---------- room ----------
+const fleshMat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.92, bumpMap: fleshBump, bumpScale: 4 });
+const back = new THREE.Mesh(new THREE.PlaneGeometry(30, 14), fleshMat('#eaa3a6')); back.position.set(0, 4, -4.2); back.receiveShadow = true; scene.add(back);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 20), fleshMat('#e09a98')); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+// right: thick fleshy archway with a window onto blood vessels
+const archShape = new THREE.Shape(); archShape.moveTo(-1.6, 0); archShape.lineTo(-1.6, 3.2); archShape.absarc(0, 3.2, 1.6, Math.PI, 0, true); archShape.lineTo(1.6, 0); archShape.lineTo(-1.6, 0);
+const outer = new THREE.Shape(); outer.moveTo(-2.3, -1); outer.lineTo(-2.3, 3.2); outer.absarc(0, 3.2, 2.3, Math.PI, 0, true); outer.lineTo(2.3, -1); outer.lineTo(-2.3, -1); outer.holes.push(archShape);
+const arch = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: 0.8, bevelEnabled: true, bevelSize: 0.35, bevelThickness: 0.35, bevelSegments: 8, curveSegments: 48 }), fleshMat('#eeb0b0'));
+arch.position.set(5.2, 0.6, -3.6); arch.rotation.y = -0.3; arch.castShadow = arch.receiveShadow = true; scene.add(arch);
+const win = new THREE.Mesh(new THREE.ShapeGeometry(archShape, 48), new THREE.MeshBasicMaterial({ color: '#6a4f9e' })); win.position.set(5.2, 0.6, -3.55); win.rotation.y = -0.3; scene.add(win);
+const vesMat = new THREE.MeshStandardMaterial({ color: '#d9325c', roughness: 0.5, emissive: '#5a0a20', emissiveIntensity: 0.6 });
+for (const [pts, r] of [[[[-1.5, 2.5, 0], [-0.5, 2.0, 0.1], [0.5, 2.8, 0], [1.6, 2.2, 0]], 0.16], [[[-1.5, 3.8, 0], [-0.3, 4.2, 0.1], [0.6, 3.4, 0], [1.6, 4.0, 0]], 0.12], [[[-0.6, 1.0, 0], [-0.8, 2.5, 0.1], [-0.4, 4.0, 0], [-0.7, 4.8, 0]], 0.1]]) {
+  const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 64, r, 16), vesMat);
+  m.position.set(5.2, 0.6, -3.75); m.rotation.y = -0.3; scene.add(m);
+}
+// left: vending machine
+const vm = new THREE.Group(); vm.position.set(-6.4, 0, -2.2); vm.rotation.y = 0.35; scene.add(vm);
+const steel = new THREE.MeshStandardMaterial({ color: '#d7dae2', roughness: 0.35, metalness: 0.6 });
+const body = new THREE.Mesh(new RoundedBoxGeometry(2.4, 5.4, 1.3, 4, 0.08), steel); body.position.y = 2.7; body.castShadow = true; vm.add(body);
+const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 4.0), new THREE.MeshStandardMaterial({ color: '#2a2e3b', roughness: 0.2 })); glass.position.set(-0.3, 3.0, 0.66); vm.add(glass);
+const snack = ['#f2c84b', '#e8573c', '#4aa3df', '#8fd16a', '#c94fa8', '#f39a3b', '#ffffff'];
+let sd = 3; const rnd = () => (sd = (sd * 48271) % 2147483647) / 2147483647;
+for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) {
+  const b = new THREE.Mesh(new RoundedBoxGeometry(0.38, 0.5, 0.2, 2, 0.04), new THREE.MeshStandardMaterial({ color: snack[Math.floor(rnd() * snack.length)], roughness: 0.55 }));
+  b.position.set(-0.8 + c * 0.5, 1.3 + r * 0.62, 0.62); vm.add(b);
+}
+for (let i = 0; i < 4; i++) { const k = new THREE.Mesh(new RoundedBoxGeometry(0.18, 0.18, 0.06, 2, 0.03), new THREE.MeshStandardMaterial({ color: ['#2a6fb5', '#2fa7c2', '#f08c3a', '#f08c3a'][i], roughness: 0.4 })); k.position.set(0.75 + (i % 2) * 0.24, 3.4 - Math.floor(i / 2) * 0.3, 0.68); vm.add(k); }
+const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.18), new THREE.MeshBasicMaterial({ color: '#ff4a52' })); disp.position.set(0.86, 4.5, 0.66); vm.add(disp);
+
+// ---------- BRAIN: two hemispheres with procedural gyri/sulci displacement ----------
+function hemisphere(side) {
+  const g = new THREE.SphereGeometry(1, 320, 220); const pos = g.attributes.position; const v = new THREE.Vector3();
+  const col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    // hemisphere shape: long front-back, flatter medial side, rounded top
+    let x = v.x * 0.78, y = v.y * 0.92, z = v.z * 1.25;
+    if (x * side < 0) x *= 0.25;                     // flatten medial face
+    if (y < 0) y *= 0.7;                               // flatter underside
+    const n = noise(x * 4.6 + side * 7, y * 4.6, z * 4.6) + 0.2 * noise(x * 10, y * 10 + 3, z * 10);
+    const gyrus = Math.sqrt(Math.min(Math.abs(n) / 0.13, 1));  // rounded ridge tops, narrow grooves where the noise crosses zero
+    const sulcus = 1 - gyrus;
+    const r = 1 + 0.075 * gyrus - 0.03;
+    pos.setXYZ(i, x * r, y * r, z * r);
+    const shade = 0.55 + 0.45 * gyrus;
+    col[i * 3] = 0.93 * shade; col[i * 3 + 1] = 0.26 * shade * shade; col[i * 3 + 2] = 0.30 * shade * shade;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
+}
+const brainMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.55, sheen: 0.35, sheenColor: new THREE.Color('#ffb0b8'), sheenRoughness: 0.5, clearcoat: 0.12, clearcoatRoughness: 0.6 });
+const brain = new THREE.Group(); brain.position.set(-1.75, 2.62, 0.2); brain.scale.setScalar(1.55); brain.rotation.y = 0.3; scene.add(brain);
+for (const s of [-1, 1]) { const h = new THREE.Mesh(hemisphere(s), brainMat); h.position.x = s * 0.17; h.castShadow = true; brain.add(h); }
+const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.8, 32), new THREE.MeshStandardMaterial({ color: '#e8a58c', roughness: 0.6 })); stem.position.set(0, -0.75, -0.3); stem.rotation.x = 0.4; 
+
+// ---------- HEART: deformed body + vessel tubes ----------
+const hg = new THREE.SphereGeometry(1, 200, 160); { const p = hg.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i);
+    let x = v.x, y = v.y, z = v.z * 0.85;
+    const t = (y + 1) / 2;                                // 0 bottom .. 1 top
+    const w = 0.55 + 0.55 * Math.sin(Math.PI * Math.pow(t, 0.75));   // narrow apex, broad top
+    x *= w; z *= w; y *= 1.25;
+    x += 0.18 * (1 - t) * (1 - t);                        // apex leans right like a real heart
+    const lobe = 0.08 * Math.max(0, Math.sin(x * 4 + 1)) * t;      // atria bulge
+    const b = 1 + lobe + 0.012 * fbm(x * 6, y * 6, z * 6, 3);
+    p.setXYZ(i, x * b, y * b, z * b);
+  } hg.computeVertexNormals(); }
+const heartMat = new THREE.MeshPhysicalMaterial({ color: '#d4573f', roughness: 0.62, sheen: 0.5, sheenColor: new THREE.Color('#ffb08a'), bumpMap: fineBump, bumpScale: 1.2 });
+const heart = new THREE.Group(); heart.position.set(1.95, 2.75, 0.1); heart.scale.setScalar(1.15); heart.rotation.set(0, -0.35, -0.12); scene.add(heart);
+const hm = new THREE.Mesh(hg, heartMat); hm.castShadow = true; heart.add(hm);
+const vMat = new THREE.MeshPhysicalMaterial({ color: '#e0866a', roughness: 0.6, sheen: 0.4, sheenColor: new THREE.Color('#ffc0a0') });
+const tube = (pts, r, open = true) => { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
+  const m = new THREE.Mesh(new THREE.TubeGeometry(c, 64, r, 32), vMat); m.castShadow = true; heart.add(m);
+  if (open) { const end = c.getPoint(1), tan = c.getTangent(1); const cap = new THREE.Mesh(new THREE.CircleGeometry(r * 0.82, 32), new THREE.MeshStandardMaterial({ color: '#6e1f18', roughness: 0.8 }));
+    cap.position.copy(end).addScaledVector(tan, 0.002); cap.lookAt(end.clone().add(tan)); heart.add(cap);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(r * 0.9, r * 0.12, 16, 48), vMat); lip.position.copy(end); lip.lookAt(end.clone().add(tan)); heart.add(lip); } };
+tube([[-0.05, 0.9, 0], [0.0, 1.5, 0.05], [0.25, 1.85, 0.05], [0.6, 1.65, 0.0], [0.72, 1.35, 0]], 0.24);   // aortic arch
+tube([[-0.1, 1.55, 0.1], [-0.15, 1.95, 0.1]], 0.12);                                                     // branch
+tube([[0.18, 1.8, 0.05], [0.18, 2.12, 0.05]], 0.1);                                                      // branch
+tube([[0.3, 0.75, 0.3], [0.65, 1.0, 0.35], [1.0, 1.05, 0.3]], 0.19);                                     // pulmonary trunk
+tube([[-0.55, 0.65, -0.2], [-0.7, 1.05, -0.2], [-0.72, 1.4, -0.2]], 0.15);                               // vena cava
+// coronary vessels on the surface
+const corMat = new THREE.MeshStandardMaterial({ color: '#b9473a', roughness: 0.5 });
+for (const pts of [[[0.1, 0.7, 0.86], [0.25, 0.0, 0.92], [0.35, -0.7, 0.7], [0.3, -1.05, 0.35]], [[0.15, 0.4, 0.9], [-0.3, -0.1, 0.85], [-0.45, -0.6, 0.6]]]) {
+  const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 48, 0.035, 10), corMat); heart.add(m);
+}
+
+// ---------- TABLE (front) ----------
+const stoneMat = new THREE.MeshStandardMaterial({ color: '#eeaaa6', roughness: 0.85, bumpMap: stoneBump, bumpScale: 3 });
+const top = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 0.42, 128, 1), stoneMat); top.position.set(0, 1.45, 3.4); top.castShadow = top.receiveShadow = true; scene.add(top);
+const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.1, 1.6, 96), stoneMat); ped.position.set(0, 0.72, 3.4); ped.castShadow = true; scene.add(ped);
+
+// bubble
+const bub = new THREE.Mesh(new THREE.SphereGeometry(0.42, 48, 32), new THREE.MeshPhysicalMaterial({ color: '#ffffff', transmission: 0.9, roughness: 0.05, thickness: 0.1, transparent: true, opacity: 0.55 }));
+bub.position.set(0.5, 5.6, -1); scene.add(bub);
+
+renderer.render(scene, cam);
+const tRender = performance.now() - t0;
+
+// ---------- flat vector faces + stick limbs, projected from 3D anchors ----------
+const proj = (obj, x, y, z) => { const p = new THREE.Vector3(x, y, z); obj.localToWorld(p); p.project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
+const INK = '#1c1d3a'; let s = '';
+const eye = (cx, cy, rx, ry, px, py) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="${px}" cy="${py}" r="${rx * .13}" fill="#0d0d14"/><circle cx="${px - rx * .05}" cy="${py - rx * .05}" r="${rx * .04}" fill="#fff"/>`;
+const stroke = (d, w) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+brain.updateMatrixWorld(); heart.updateMatrixWorld();
+{ const [cx, cy] = proj(brain, 0, 0.1, 1.15); const r = 92;
+  s += eye(cx - r * 0.98, cy, r, r * 1.06, cx - r * 0.98 + r * 0.6, cy + r * 0.2) + eye(cx + r * 0.98, cy, r, r * 1.06, cx + r * 0.98 + r * 0.6, cy + r * 0.2);
+  s += stroke(`M${cx - r * 1.75},${cy - r * 1.02} Q${cx - r},${cy - r * 1.22} ${cx - r * 0.25},${cy - r * 0.8}`, 19) + stroke(`M${cx + r * 0.25},${cy - r * 0.8} Q${cx + r},${cy - r * 1.22} ${cx + r * 1.75},${cy - r * 1.02}`, 19);
+  s += stroke(`M${cx - r * 0.5},${cy + r * 1.45} L${cx + r * 0.55},${cy + r * 1.43}`, 6);
+  const [ax, ay] = proj(brain, 1.05, -0.55, 0.5), [lx, ly] = proj(brain, -1.05, -0.55, 0.5);
+  s += stroke(`M${ax},${ay} Q${ax + 70},${ay + 10} ${ax + 120},${ay - 45}`, 12) + `<circle cx="${ax + 124}" cy="${ay - 49}" r="21" fill="${INK}"/>`;
+  s += stroke(`M${lx},${ly} Q${lx - 50},${ly + 50} ${lx - 10},${ly + 95}`, 12) + `<circle cx="${lx - 8}" cy="${ly + 97}" r="17" fill="${INK}"/>`; }
+{ const [cx, cy] = proj(heart, 0, 0.15, 0.95); const r = 74;
+  s += eye(cx - r * 0.98, cy, r, r * 1.06, cx - r * 0.98 - r * 0.5, cy + r * 0.2) + eye(cx + r * 0.98, cy, r, r * 1.06, cx + r * 0.98 - r * 0.5, cy + r * 0.2);
+  s += stroke(`M${cx - r * 1.7},${cy - r * 1.05} Q${cx - r * 1.1},${cy - r * 1.45} ${cx - r * 0.35},${cy - r * 1.15}`, 16) + stroke(`M${cx + r * 0.35},${cy - r * 1.2} Q${cx + r},${cy - r * 1.5} ${cx + r * 1.7},${cy - r * 1.1}`, 16);
+  s += stroke(`M${cx - r * 0.45},${cy + r * 1.5} L${cx + r * 0.5},${cy + r * 1.5}`, 5);
+  const [ax, ay] = proj(heart, -0.95, -0.2, 0.3), [bx, by] = proj(heart, 0.95, -0.2, 0.3);
+  s += stroke(`M${ax},${ay} Q${ax - 35},${ay + 90} ${ax - 15},${ay + 170}`, 11) + stroke(`M${bx},${by} Q${bx + 35},${by + 90} ${bx + 20},${by + 170}`, 11); }
+wrap.insertAdjacentHTML('beforeend', `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${s}</svg>`);
+window.info = { ready: true, render_ms: Math.round(tRender), total_ms: Math.round(performance.now() - t0), gl: renderer.getContext().getParameter(renderer.getContext().VERSION) };
+</script></body></html>

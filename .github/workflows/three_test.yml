@@ -1,0 +1,26 @@
+name: three_test
+on:
+  push:
+    branches: [m3/three-test]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: install three.js + playwright-core (pinned lock)
+        run: npm ci --prefix core/engine_env --ignore-scripts
+      - name: install headless chromium
+        run: cd core/engine_env && PLAYWRIGHT_BROWSERS_PATH=$PWD/ms-playwright npx playwright-core install --with-deps chromium-headless-shell
+      - name: render one frame (CPU, SwiftShader WebGL)
+        run: |
+          mkdir -p out; nproc; T=$(date +%s.%N)
+          PLAYWRIGHT_BROWSERS_PATH=$PWD/core/engine_env/ms-playwright node core/three01/render.mjs $PWD/core/engine_env/node_modules out/three01.png | tee out/timing.txt
+          echo "wall_seconds $(echo "$(date +%s.%N) - $T" | bc)" | tee -a out/timing.txt
+          sha256sum out/three01.png | tee -a out/timing.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: three01, path: out, retention-days: 7}
