@@ -19,8 +19,8 @@ jobs:
       - name: render one frame (CPU, SwiftShader WebGL)
         run: |
           mkdir -p out; nproc; T=$(date +%s.%N)
-          PLAYWRIGHT_BROWSERS_PATH=$PWD/core/engine_env/ms-playwright node core/three01/render.mjs $PWD/core/engine_env/node_modules out/three01.png | tee out/timing.txt
+          PLAYWRIGHT_BROWSERS_PATH=$PWD/core/engine_env/ms-playwright node core/three02/render.mjs $PWD/core/engine_env/node_modules out/three02.png | tee out/timing.txt
           echo "wall_seconds $(echo "$(date +%s.%N) - $T" | bc)" | tee -a out/timing.txt
-          sha256sum out/three01.png | tee -a out/timing.txt
+          sha256sum out/three02.png | tee -a out/timing.txt
       - uses: actions/upload-artifact@v4
-        with: {name: three01, path: out, retention-days: 7}
+        with: {name: three02, path: out, retention-days: 7}
