@@ -6,7 +6,7 @@ on:
 permissions: {contents: read}
 jobs:
   gen:
-    strategy: {fail-fast: false, matrix: {job: [room, tongue, pepper]}}
+    strategy: {fail-fast: false, matrix: {job: [room41, room42, tongue51, tongue52]}}
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     steps:
@@ -26,7 +26,7 @@ jobs:
       - name: generate
         run: |
           SD=$(find sd -name sd-cli -type f | head -1); chmod +x $SD; export LD_LIBRARY_PATH=$(dirname $SD)
-          python3 core/artgen/artgen.py core/artgen/test01.json ${{ matrix.job }} m $SD out
+          python3 core/artgen/artgen.py core/artgen/test02.json ${{ matrix.job }} m $SD out
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: "artgen-${{ matrix.job }}", path: out, retention-days: 7}
