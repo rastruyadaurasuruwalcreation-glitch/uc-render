@@ -8,6 +8,7 @@ permissions: {contents: read}
 env:
   HYPERFRAMES_SKIP_SKILLS: "1"
   HF_VERSION: "0.10.49"
+  PRODUCER_PAGE_UNRESPONSIVE_TIMEOUT_MS: "0"
 jobs:
   render:
     runs-on: ubuntu-24.04
@@ -28,7 +29,7 @@ jobs:
         run: |
           mkdir -p out; nproc; free -g
           T=$(date +%s.%N)
-          ~/hf/node_modules/.bin/hyperframes render hyperframes/brain_heart --output $PWD/out/brain_heart.mp4 --fps 24 --quality high --workers 2 --player-ready-timeout 300000 2>&1 | tail -60
+          ~/hf/node_modules/.bin/hyperframes render hyperframes/brain_heart --output $PWD/out/brain_heart.mp4 --fps 24 --quality high --workers 2 --player-ready-timeout 600000 --protocol-timeout 900000 2>&1 | tail -60
           echo "wall_seconds $(echo "$(date +%s.%N) - $T" | bc)" | tee out/timing.txt
           ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate,nb_frames -of json out/brain_heart.mp4 | tee -a out/timing.txt
           ffmpeg -v error -y -ss 0.5 -i out/brain_heart.mp4 -frames:v 1 out/still_0.5s.png
