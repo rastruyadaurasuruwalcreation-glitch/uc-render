@@ -541,7 +541,7 @@ def main(argv=None):
     pm.add_argument("--max-strips", type=int, default=8); pm.add_argument("--src", help="select: the analysed source (sha must match)")
     pm.set_defaults(fn=cmd_semantic)
     add("archive", cmd_archive); add("gc", cmd_gc); add("calibrate", cmd_calibrate)
-    p = add("github-prepare", cmd_github_prepare); p.add_argument("--workers", type=int, default=4); p.add_argument("--plan")
+    p = add("github-prepare", cmd_github_prepare); p.add_argument("--workers", type=int, default=20); p.add_argument("--plan")
     p = add("inspect", cmd_inspect); p.add_argument("--out", required=True); p.add_argument("--frames", type=int, default=6)
     p = add("collect", cmd_collect); p.add_argument("--from", dest="from_dir", required=True)
     a = ap.parse_args(argv)
