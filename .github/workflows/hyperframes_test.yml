@@ -1,0 +1,39 @@
+name: hyperframes_test
+on:
+  push:
+    branches: [m3/three-test]
+    paths: [.github/workflows/hyperframes_test.yml]
+  workflow_dispatch:
+permissions: {contents: read}
+env:
+  HYPERFRAMES_SKIP_SKILLS: "1"
+  HF_VERSION: "0.10.49"
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: install ffmpeg + fonts
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+      - name: install hyperframes (pinned)
+        run: |
+          mkdir -p ~/hf && cd ~/hf && npm init -y >/dev/null && npm install --no-fund --no-audit hyperframes@$HF_VERSION
+          npx hyperframes --version; npx hyperframes telemetry disable || true
+          npx hyperframes browser ensure
+          npx hyperframes doctor --json | tee $GITHUB_WORKSPACE/doctor.json
+      - name: scaffold + render sample
+        run: |
+          mkdir -p $GITHUB_WORKSPACE/out; cd ~/hf
+          npx hyperframes init --help | tee $GITHUB_WORKSPACE/out/init_help.txt
+          npx hyperframes init sample --non-interactive --skip-skills
+          T=$(date +%s.%N)
+          npx hyperframes render sample --output $GITHUB_WORKSPACE/out/sample.mp4 --quality standard 2>&1 | tail -40
+          echo "wall_seconds $(echo "$(date +%s.%N) - $T" | bc)" | tee $GITHUB_WORKSPACE/out/timing.txt
+          ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate -of json $GITHUB_WORKSPACE/out/sample.mp4 | tee -a $GITHUB_WORKSPACE/out/timing.txt
+          cp -r sample $GITHUB_WORKSPACE/out/sample_project; cp $GITHUB_WORKSPACE/doctor.json $GITHUB_WORKSPACE/out/
+          nproc | tee -a $GITHUB_WORKSPACE/out/timing.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: hyperframes_test, path: out, retention-days: 7}
