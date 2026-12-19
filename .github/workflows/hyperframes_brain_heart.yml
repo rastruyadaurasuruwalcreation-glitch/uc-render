@@ -1,0 +1,38 @@
+name: hyperframes_brain_heart
+on:
+  push:
+    branches: [m3/three-test]
+    paths: [hyperframes/brain_heart/**, .github/workflows/hyperframes_brain_heart.yml]
+  workflow_dispatch:
+permissions: {contents: read}
+env:
+  HYPERFRAMES_SKIP_SKILLS: "1"
+  HF_VERSION: "0.10.49"
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: hyperframes/brain_heart}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: install ffmpeg + fonts
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+      - name: install hyperframes (pinned)
+        run: |
+          mkdir -p ~/hf && cd ~/hf && npm init -y >/dev/null && npm install --no-fund --no-audit hyperframes@$HF_VERSION
+          npx hyperframes telemetry disable || true
+          npx hyperframes browser ensure
+      - name: render 3 s @ 24 fps, 1920x1080
+        run: |
+          mkdir -p out; nproc; free -g
+          T=$(date +%s.%N)
+          ~/hf/node_modules/.bin/hyperframes render hyperframes/brain_heart --output $PWD/out/brain_heart.mp4 --fps 24 --quality high --workers 2 --player-ready-timeout 300000 2>&1 | tail -60
+          echo "wall_seconds $(echo "$(date +%s.%N) - $T" | bc)" | tee out/timing.txt
+          ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate,nb_frames -of json out/brain_heart.mp4 | tee -a out/timing.txt
+          ffmpeg -v error -y -ss 0.5 -i out/brain_heart.mp4 -frames:v 1 out/still_0.5s.png
+          sha256sum out/brain_heart.mp4 | tee -a out/timing.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: brain_heart, path: out, retention-days: 14}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Brain + Heart lounge</title>
+    <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #e4949a; }
+      #root { position: relative; width: 100%; height: 100%; }
+      #scene, #faces { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="3" data-width="1920" data-height="1080" data-no-timeline>
+      <canvas id="scene" class="clip" data-start="0" data-duration="3" data-track-index="1" width="1920" height="1080"></canvas>
+      <svg id="faces" class="clip" data-start="0" data-duration="3" data-track-index="2" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+    </div>
+    <script type="module">
+      import { build } from "./assets/scene.js";
+      const ready = build(document.getElementById("scene"), document.getElementById("faces")).then(async (s) => { s.draw(0); return s; });
+      window.__hf = window.__hf || {}; window.__hf.buildReady = window.__hf.buildReady || {}; window.__hf.buildReady["brain-heart"] = ready;
+      let q = ready, shown = null;
+      window.addEventListener("hf-seek", (e) => {
+        const t = e.detail.time;
+        q = q.catch(() => {}).then(() => ready).then((s) => { if (t !== shown) { s.draw(t); shown = t; } });
+        e.detail.waitUntil?.(q);
+      });
+    </script>
+  </body>
+</html>
