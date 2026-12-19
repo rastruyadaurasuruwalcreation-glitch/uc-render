@@ -10,30 +10,45 @@ env:
   HF_VERSION: "0.10.49"
   PRODUCER_PAGE_UNRESPONSIVE_TIMEOUT_MS: "0"
 jobs:
-  render:
+  shard:
+    # 3 s @ 24 fps = 72 frames, split over 12 parallel runners (6 frames = 0.25 s each)
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: {k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}
     steps:
       - uses: actions/checkout@v4
         with: {sparse-checkout: hyperframes/brain_heart}
       - uses: actions/setup-node@v4
         with: {node-version: 22}
-      - name: install ffmpeg + fonts
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
-      - name: install hyperframes (pinned)
+      - name: install ffmpeg + fonts + hyperframes
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
           mkdir -p ~/hf && cd ~/hf && npm init -y >/dev/null && npm install --no-fund --no-audit hyperframes@$HF_VERSION
-          npx hyperframes telemetry disable || true
-          npx hyperframes browser ensure
-      - name: render 3 s @ 24 fps, 1920x1080
+          npx hyperframes telemetry disable || true; npx hyperframes browser ensure
+      - name: render shard
         run: |
-          mkdir -p out; nproc; free -g
-          T=$(date +%s.%N)
-          ~/hf/node_modules/.bin/hyperframes render hyperframes/brain_heart --output $PWD/out/brain_heart.mp4 --fps 24 --quality high --workers 2 --player-ready-timeout 600000 --protocol-timeout 900000 2>&1 | tail -60
-          echo "wall_seconds $(echo "$(date +%s.%N) - $T" | bc)" | tee out/timing.txt
-          ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate,nb_frames -of json out/brain_heart.mp4 | tee -a out/timing.txt
+          mkdir -p out; S=$(echo "${{ matrix.k }} * 0.25" | bc); E=$(echo "$S + 0.25" | bc); T=$(date +%s.%N)
+          ~/hf/node_modules/.bin/hyperframes render hyperframes/brain_heart --output $PWD/out/part_$(printf %02d ${{ matrix.k }}).mp4 --fps 24 --quality high --workers 1 --start $S --end $E --player-ready-timeout 600000 --protocol-timeout 900000 2>&1 | tail -30
+          echo "shard ${{ matrix.k }} [$S,$E) wall $(echo "$(date +%s.%N) - $T" | bc)" | tee out/timing_$(printf %02d ${{ matrix.k }}).txt
+          ffprobe -v error -count_frames -show_entries stream=nb_read_frames -of csv=p=0 out/part_*.mp4 | tee -a out/timing_*.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: "part_${{ matrix.k }}", path: out, retention-days: 3}
+  join:
+    needs: shard
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: "part_*", path: parts, merge-multiple: true}
+      - name: concat
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          mkdir -p out; ls parts; for f in $(ls parts/part_*.mp4 | sort); do echo "file '$PWD/$f'"; done > list.txt
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy out/brain_heart.mp4
+          cat parts/timing_*.txt | tee out/timing.txt
+          ffprobe -v error -count_frames -show_entries format=duration:stream=width,height,nb_read_frames -of json out/brain_heart.mp4 | tee -a out/timing.txt
           ffmpeg -v error -y -ss 0.5 -i out/brain_heart.mp4 -frames:v 1 out/still_0.5s.png
           sha256sum out/brain_heart.mp4 | tee -a out/timing.txt
       - uses: actions/upload-artifact@v4
-        if: always()
         with: {name: brain_heart, path: out, retention-days: 14}
