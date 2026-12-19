@@ -1,6 +1,6 @@
 # Hybrid contract (draft): WebGL + DOM/SVG compositions rendered by the HyperFrames adapter
 
-Status: draft, 19 Dec 2026. Only facts measured by tests are stated; everything else is TODO.
+Status: draft, 19 Dec 2026. Measured in the sandbox (arm64) and on GitHub ubuntu-24.04 (ci run 50468984305, hf-adapter run 50468984448). Only facts measured by tests are stated; everything else is TODO.
 Engine: `hyperframes` adapter 1.0.0 = HyperFrames CLI 0.10.49, engine-env chrome-headless-shell (build dir
 `chromium_headless_shell-1255`), software GL (`--no-browser-gpu`), `--format png-sequence`, one worker.
 Fixture: `core/fixtures/hyperframes_orbit/` (original, 640x360, 30 fps, 1 s). Evidence: test H05 (and H01/H02),
@@ -26,9 +26,9 @@ numbers in the test results (`detail` of each test) and in `notes/impl/A_hyperfr
 | Chunk invariance | 3 chunks of 10 frames == one 30-frame render, byte-identical PNGs | H02 |
 | Alpha | PNG sequence is RGBA; empty background alpha 0, opaque DOM element alpha 255; partial-alpha pixels have rgb > alpha, i.e. **straight (unpremultiplied)** alpha in the PNGs | H05 |
 | Alpha in the pipeline | the chunk encode (ffv1 yuv444p) drops alpha; transparent areas become their stored rgb (black). RGBA delivery needs the PNGs (or an alpha-capable chunk codec): TODO | code reading [I] |
-| Colour (sRGB) | DOM `#3366cc` and WebGL `#cc6633` (unlit, `toneMapped:false`, `outputColorSpace=SRGB`) round-trip exactly in the PNG (error 0); through ffv1 yuv444p max error 1 level; through H.264 yuv420p CRF 18 max error 3 levels when decoded with the same (BT.601 default) matrix | H05 |
-| Colour tagging risk | the master encode is untagged yuv420p (ffmpeg default BT.601 matrix); a player that assumes BT.709 shows errors up to 10 levels on the same patches. Fix (tag or convert to BT.709) is a finishing change: TODO | H05 |
-| Anchor projection | a 3D point projected in JS (`Vector3.project`) and drawn as an SVG ring lands on the WebGL-rendered marker: centroid error max 0.70 px, mean 0.26 px over 9 sampled frames (sandbox arm64) | H05 |
+| Colour (sRGB) | DOM `#3366cc` and WebGL `#cc6633` (unlit, `toneMapped:false`, `outputColorSpace=SRGB`) round-trip exactly in the PNG (error 0); through ffv1 yuv444p max error 1 level; through H.264 yuv420p CRF 18 max error 3 levels (2-3 on GitHub) when decoded with the same (BT.601 default) matrix | H05 |
+| Colour tagging risk | the master encode is untagged yuv420p (ffmpeg default BT.601 matrix); a player that assumes BT.709 shows errors up to 8 levels (GitHub x86_64, ffmpeg 8.1.4) / 10 levels (sandbox arm64, ffmpeg 7.1.6) on the same patches. Fix (tag or convert to BT.709) is a finishing change: TODO | H05 |
+| Anchor projection | a 3D point projected in JS (`Vector3.project`) and drawn as an SVG ring lands on the WebGL-rendered marker: centroid error max 0.70 px, mean 0.26 px over 9 sampled frames (same on sandbox arm64 and GitHub x86_64) | H05 |
 | Timing | a HyperFrames clip with `data-start="0.4"` first appears at frame 12 (30 fps) and stays through frame 29; every frame's painted index equals its frame number | H05 |
 
 ## Not handled / TODO
