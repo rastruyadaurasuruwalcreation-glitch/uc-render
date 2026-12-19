@@ -53,6 +53,10 @@
   "animated_overlay_ui": {
    "kind": "engine",
    "description": "scene-attached graphic overlays (outlines, brackets, highlights) that appear, blink or follow objects. Phase B2: defined, NOT demonstrated"
+  },
+  "dom_overlay": {
+   "kind": "engine",
+   "description": "DOM/SVG elements (text, shapes) composited over a WebGL layer in the same frame, positioned per frame from the 3D scene"
   }
  },
  "evidence": [
@@ -109,6 +113,38 @@
    "scene_sha256": "a7459229db9d30d921f7e762f4ff954e1d7ca6d32f29b1ba214c927a99fa3405",
    "evidence_level": "measured",
    "note": "A05 renders fixture_a with threejs and the analyzer measures non-static global camera motion in both orbit shots"
+  },
+  {
+   "adapter": "hyperframes",
+   "adapter_version": "1.0.0",
+   "test_id": "H03",
+   "scene_or_recipe": "fixture:hyperframes_orbit",
+   "scene_sha256": "c7ca0c7640526a6314001650a92b5c815db7ab9266039339f2b131d104f8c6f9",
+   "scene_tree_sha256": "331aa9b312ca99265c0820b32a78955cb13279c712b59ad00ee7932dc4788863",
+   "evidence_level": "measured",
+   "capability": "webgl3d"
+  },
+  {
+   "adapter": "hyperframes",
+   "adapter_version": "1.0.0",
+   "test_id": "H03",
+   "scene_or_recipe": "fixture:hyperframes_orbit",
+   "scene_sha256": "c7ca0c7640526a6314001650a92b5c815db7ab9266039339f2b131d104f8c6f9",
+   "scene_tree_sha256": "331aa9b312ca99265c0820b32a78955cb13279c712b59ad00ee7932dc4788863",
+   "evidence_level": "measured",
+   "capability": "dom_overlay",
+   "note": "SVG ring + text over WebGL; H05 measures overlay-to-3D anchor error (max <= 1.5 px asserted)"
+  },
+  {
+   "adapter": "hyperframes",
+   "adapter_version": "1.0.0",
+   "test_id": "H03",
+   "scene_or_recipe": "fixture:hyperframes_orbit",
+   "scene_sha256": "c7ca0c7640526a6314001650a92b5c815db7ab9266039339f2b131d104f8c6f9",
+   "scene_tree_sha256": "331aa9b312ca99265c0820b32a78955cb13279c712b59ad00ee7932dc4788863",
+   "evidence_level": "measured",
+   "capability": "cpu_only",
+   "note": "SwiftShader (--no-browser-gpu), no GPU on test host"
   }
  ]
 }

@@ -7,3 +7,4 @@ core/out/
 dist/
 __pycache__/
 *.pyc
+core/engine_env/hyperframes/node_modules/

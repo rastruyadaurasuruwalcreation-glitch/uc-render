@@ -52,6 +52,15 @@
     "stages/asset_blender/blender_build.py": "6ac267c302963467801a82a31f981c5d080f8d296d1e1fbde64eeeacf67f7111",
     "stages/asset_blender/composite.py": "26df70539e42af0cd4de6791c69e2ce692280afcbdf3961861dff2d318fb995a"
    }
+  },
+  "adapter:hyperframes": {
+   "version": "1.0.0",
+   "files": [
+    "uc/adapters/hyperframes.py"
+   ],
+   "sha256": {
+    "uc/adapters/hyperframes.py": "aef7a05f44745b707230e0d20b7a50c4fa21f8858feb985102190f2b6df93066"
+   }
   }
  }
 }

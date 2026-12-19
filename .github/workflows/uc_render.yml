@@ -51,7 +51,7 @@ jobs:
           [[ "$UC_PLAN" =~ ^examples/[a-z0-9_-]+/execution_plan\.json$ ]] || { echo "bad plan path"; exit 1; }
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: {node-version: 22, cache: npm, cache-dependency-path: core/engine_env/package-lock.json}
+        with: {node-version: 22, cache: npm, cache-dependency-path: "core/engine_env/package-lock.json\ncore/engine_env/hyperframes/package-lock.json"}
       - name: Cache pinned ffmpeg
         uses: actions/cache@v4
         with: {path: ~/uc-ffmpeg, key: "ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('core/engine_env/ffmpeg_pin.json') }}"}
@@ -68,6 +68,7 @@ jobs:
           mkdir -p out
           echo ", \"npm_ci_start\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
           npm ci --prefix engine_env --ignore-scripts > out/npm_ci.log 2>&1 || { cat out/npm_ci.log; exit 1; }
+          npm ci --prefix engine_env/hyperframes --ignore-scripts --no-fund --no-audit >> out/npm_ci.log 2>&1 || { cat out/npm_ci.log; exit 1; }
           echo ", \"npm_ci_end\": $(date +%s.%N)" >> "$RUNNER_TEMP/timings.part"
       - name: Cache Playwright browsers
         uses: actions/cache@v4

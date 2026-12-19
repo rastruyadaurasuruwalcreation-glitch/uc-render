@@ -1,0 +1,60 @@
+# HyperFrames adapter check (Workstream A): pinned installs with timings (npm/ffmpeg/browser caches keyed on the lockfiles),
+# the adapter tests H01-H06 + R05, and a measured render of the original fixture (single vs chunked, contact sheet).
+# No secrets, no inputs; original fixture only.
+name: hf-adapter
+on:
+  push:
+    branches: [m4/hf-adapter]
+    paths:
+      - core/uc/adapters/hyperframes.py
+      - core/fixtures/hyperframes_orbit/**
+      - core/tests/hyperframes_tests.py
+      - core/tools/hf_measure.py
+      - core/engine_env/hyperframes/**
+      - .github/workflows/hf_adapter.yml
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency: {group: "hf-adapter-${{ github.ref }}", cancel-in-progress: true}
+jobs:
+  hf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run: {shell: bash, working-directory: core}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: "core/engine_env/package-lock.json\ncore/engine_env/hyperframes/package-lock.json"}
+      - name: Cache pinned ffmpeg
+        id: cff
+        uses: actions/cache@v4
+        with: {path: ~/uc-ffmpeg, key: "ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('core/engine_env/ffmpeg_pin.json') }}"}
+      - name: Installs (timed)
+        run: |
+          set -euo pipefail; mkdir -p out
+          t() { date +%s.%N; }
+          a=$(t); bash tools/gh_setup_ffmpeg.sh engine_env/ffmpeg_pin.json "$HOME/uc-ffmpeg"; b=$(t)
+          npm ci --prefix engine_env --ignore-scripts --no-fund --no-audit; c=$(t)
+          npm ci --prefix engine_env/hyperframes --ignore-scripts --no-fund --no-audit; d=$(t)
+          python3 -c "import json,sys; a,b,c,d=map(float,sys.argv[1:5]); json.dump({'ffmpeg_s':round(b-a,2),'npm_engine_env_s':round(c-b,2),'npm_hyperframes_s':round(d-c,2),'ffmpeg_cache_hit':sys.argv[5]},open('out/install_timings.json','w'))" "$a" "$b" "$c" "$d" "${{ steps.cff.outputs.cache-hit }}"
+      - name: Cache Playwright browsers
+        id: cpw
+        uses: actions/cache@v4
+        with: {path: core/engine_env/ms-playwright, key: "pw-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('core/engine_env/package-lock.json') }}-hs-ffmpeg"}
+      - name: Headless Chromium (timed)
+        run: |
+          set -euo pipefail; a=$(date +%s.%N)
+          cd engine_env && PLAYWRIGHT_BROWSERS_PATH=ms-playwright npx playwright-core install chromium-headless-shell ffmpeg; cd ..
+          python3 -c "import json,sys; d=json.load(open('out/install_timings.json')); d.update(browser_s=round(float(sys.argv[2])-float(sys.argv[1]),2), browser_cache_hit=sys.argv[3]); json.dump(d,open('out/install_timings.json','w'),indent=1); print(d)" "$a" "$(date +%s.%N)" "${{ steps.cpw.outputs.cache-hit }}"
+      - name: Adapter tests (H01-H06, R05)
+        run: python3 tests/run_tests.py uc.config.ci.json --only H01,H02,H03,H04,H05,H06,R05 --out out/hf_test_results.json
+      - name: Measured render (single 1x30 vs chunked 3x10) + contact sheet
+        if: always()
+        run: |
+          nproc > out/nproc.txt
+          python3 tools/hf_measure.py uc.config.ci.json out/measure
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "hf-adapter-${{ github.sha }}", path: core/out/, retention-days: 14, if-no-files-found: warn}

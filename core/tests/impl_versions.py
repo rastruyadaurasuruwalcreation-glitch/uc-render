@@ -8,11 +8,12 @@ UC = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(UC))
 from uc.util import sha256_text
 from uc.adapters.threejs import ThreeJSAdapter
 from uc.adapters.ffcard import FFCardAdapter
+from uc.adapters.hyperframes import HyperFramesAdapter
 from uc import encoders
 sys.path.insert(0, str(UC / "stages" / "asset_blender"))
 import stage as asset_stage
 
-CURRENT = {"adapter:threejs": ThreeJSAdapter.version, "adapter:ffcard": FFCardAdapter.version,
+CURRENT = {"adapter:threejs": ThreeJSAdapter.version, "adapter:ffcard": FFCardAdapter.version, "adapter:hyperframes": HyperFramesAdapter.version,
            "chunk_encode": encoders.CHUNK_IMPL, "finish_visual+master": encoders.FINISH_IMPL + "|" + encoders.MASTER_IMPL,
            "asset:blender": asset_stage.IMPL}
 REG = UC / "registry" / "impl_versions.json"

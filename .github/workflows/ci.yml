@@ -20,7 +20,7 @@ jobs:
       - name: Analyzer packages (pinned)
         run: pip install -r engine_env/requirements-analyzer.txt
       - uses: actions/setup-node@v4
-        with: {node-version: 22, cache: npm, cache-dependency-path: core/engine_env/package-lock.json}
+        with: {node-version: 22, cache: npm, cache-dependency-path: "core/engine_env/package-lock.json\ncore/engine_env/hyperframes/package-lock.json"}
       - name: Cache pinned ffmpeg
         uses: actions/cache@v4
         with: {path: ~/uc-ffmpeg, key: "ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('core/engine_env/ffmpeg_pin.json') }}"}
@@ -28,6 +28,8 @@ jobs:
         run: bash tools/gh_setup_ffmpeg.sh engine_env/ffmpeg_pin.json "$HOME/uc-ffmpeg"
       - name: npm ci (pinned lockfile)
         run: npm ci --prefix engine_env --ignore-scripts
+      - name: npm ci hyperframes (pinned lockfile; HyperFrames adapter tests H01-H06)
+        run: npm ci --prefix engine_env/hyperframes --ignore-scripts --no-fund --no-audit
       - name: Cache Playwright browsers
         uses: actions/cache@v4
         with: {path: core/engine_env/ms-playwright, key: "pw-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('core/engine_env/package-lock.json') }}-hs-ffmpeg"}

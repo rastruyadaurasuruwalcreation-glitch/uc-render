@@ -22,6 +22,14 @@
    "playwright-core": "1.65.1"
   }
  },
+ "hyperframes": {
+  "packages": {
+   "hyperframes": "0.10.49"
+  },
+  "prefix": "engine_env/hyperframes (package.json + package-lock.json, lockfileVersion 3; npm ci --prefix engine_env/hyperframes --ignore-scripts)",
+  "browser": "the engine env's chromium_headless_shell (same build as the threejs adapter) via HYPERFRAMES_BROWSER_PATH; software GL (--no-browser-gpu)",
+  "env": "HYPERFRAMES_SKIP_SKILLS=1 HYPERFRAMES_NO_TELEMETRY=1 DO_NOT_TRACK=1 HYPERFRAMES_NO_UPDATE_CHECK=1 PRODUCER_PAGE_UNRESPONSIVE_TIMEOUT_MS=0; isolated HYPERFRAMES_CONFIG_DIR per session with telemetry disabled"
+ },
  "browser": {
   "name": "chromium_headless_shell",
   "build": "1255",

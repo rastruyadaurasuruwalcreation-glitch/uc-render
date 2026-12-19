@@ -169,12 +169,18 @@ def r05(tmp):
     bpin = json.loads((UC / "engine_env" / "blender_pin.json").read_text())
     if lock["blender"]["version"] != bpin["version"]:
         problems.append(f"blender: lock {lock['blender']['version']} pin {bpin['version']}")
+    hfp = UC / "engine_env" / "hyperframes"          # HyperFrames adapter env (own prefix; ci.yml installs it)
+    hf_pkg = json.loads((hfp / "package.json").read_text())["dependencies"]
+    hf_lock = json.loads((hfp / "package-lock.json").read_text())["packages"]
+    hf_locked = {k: hf_lock.get(f"node_modules/{k}", {}).get("version") for k in hf_pkg}
+    if lock.get("hyperframes", {}).get("packages") != hf_pkg or hf_pkg != hf_locked:
+        problems.append(f"hyperframes: lock {lock.get('hyperframes')} package.json {hf_pkg} package-lock {hf_locked}")
     if lock.get("uc_version") != _uc.__version__:
         problems.append(f"uc_version: lock {lock.get('uc_version')} code {_uc.__version__}")
     if pyreq is None or lock["python"].get("analyzer_packages") != pyreq:
         problems.append(f"python analyzer: lock {lock['python'].get('analyzer_packages')} requirements {pyreq}")
     assert not problems, problems
-    return {"node": pkg, "ffmpeg": pin["version"], "blender": bpin["version"], "uc": _uc.__version__, "analyzer": pyreq}
+    return {"node": pkg, "hyperframes": hf_pkg, "ffmpeg": pin["version"], "blender": bpin["version"], "uc": _uc.__version__, "analyzer": pyreq}
 
 
 @test("R06_proxy_render_size_exact")

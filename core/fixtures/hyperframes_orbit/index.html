@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=640, height=360" />
+<title>uc fixture: hyperframes orbit</title>
+<!-- Original infrastructure fixture (no reference material). Three.js comes from the pinned engine env, mounted by the
+     adapter at ./_uc_lib/three/ (no network at render). -->
+<script type="importmap">{"imports":{"three":"./_uc_lib/three/three.module.js"}}</script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 640px; height: 360px; overflow: hidden; background: transparent; }
+  #root { position: relative; width: 640px; height: 360px; }
+  #scene, #overlay { position: absolute; left: 0; top: 0; width: 640px; height: 360px; display: block; }
+  #patch { position: absolute; left: 16px; top: 16px; width: 48px; height: 48px; background: #3366cc; }
+  #cue { position: absolute; left: 80px; top: 16px; width: 48px; height: 48px; background: #ffffff; }
+  #code { position: absolute; left: 16px; top: 328px; width: 128px; height: 16px; }
+  #code i { float: left; width: 16px; height: 16px; background: #000000; }
+  #code i.on { background: #ffffff; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="1" data-width="640" data-height="360" data-no-timeline>
+  <canvas id="scene" class="clip" data-start="0" data-duration="1" data-track-index="1" width="640" height="360"></canvas>
+  <svg id="overlay" class="clip" data-start="0" data-duration="1" data-track-index="2" width="640" height="360" viewBox="0 0 640 360"></svg>
+  <div id="patch" class="clip" data-start="0" data-duration="1" data-track-index="3"></div>
+  <!-- timing probe: HyperFrames' own clip timing; visible from 0.4 s = frame 12 at 30 fps -->
+  <div id="cue" class="clip" data-start="0.4" data-duration="0.6" data-track-index="4"></div>
+  <div id="code" class="clip" data-start="0" data-duration="1" data-track-index="5"></div>
+</div>
+<script type="module">
+import { build } from "./scene.js";
+const ready = build(document.getElementById("scene"), document.getElementById("overlay"), document.getElementById("code"));
+window.__hf = window.__hf || {}; window.__hf.buildReady = window.__hf.buildReady || {}; window.__hf.buildReady["uc-orbit"] = ready;
+let q = ready;
+window.addEventListener("hf-seek", (e) => {
+  const t = e.detail.time;
+  q = q.catch(() => {}).then(() => ready).then((s) => s.draw(t));
+  e.detail.waitUntil?.(q);
+});
+</script>
+</body>
+</html>
