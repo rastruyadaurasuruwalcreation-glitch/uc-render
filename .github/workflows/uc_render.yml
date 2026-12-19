@@ -1,6 +1,6 @@
 # Universal Creator OS - PRODUCTION render workflow (v0.4.1). Installed as .github/workflows/uc_render.yml with the code
 # under core/examples/ (the repository's core/ is the only core; nothing else is touched), only after the user's written authorization.
-# One matrix job per batch of render task ids (max 4 parallel standard runners). Each job: pinned ffmpeg (sha256-verified,
+# One matrix job per batch of render task ids (max 20 parallel standard runners). Each job: pinned ffmpeg (sha256-verified,
 # cached), npm + Playwright caches, then the FAIL-CLOSED task-id gate (remote plan ids must contain every dispatched id and
 # equal the authorized execution plan's ids) BEFORE anything renders; then one initialized worker renders the batch.
 # The repo carries only original scene code/assets, the manifest and the execution plan; no reference material.
@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 150
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 20
       matrix: ${{ fromJSON(inputs.matrix) }}
     env:
       UC_TASK_IDS: ${{ matrix.task_ids }}
@@ -46,7 +46,7 @@ jobs:
           set -euo pipefail
           [[ "$UC_TASK_IDS" =~ ^r_[0-9a-f]{24}(,r_[0-9a-f]{24}){0,15}$ ]] || { echo "bad task ids"; exit 1; }
           [[ "$UC_RUN_TAG" =~ ^[0-9a-f]{8,32}$ ]] || { echo "bad run tag"; exit 1; }
-          [[ "$UC_BATCH" =~ ^[0-3]$ ]] || { echo "bad batch"; exit 1; }
+          [[ "$UC_BATCH" =~ ^([0-9]|1[0-9])$ ]] || { echo "bad batch"; exit 1; }
           [[ "$UC_PROJECT" =~ ^examples/[a-z0-9_-]+/project\.json$ ]] || { echo "bad project path"; exit 1; }
           [[ "$UC_PLAN" =~ ^examples/[a-z0-9_-]+/execution_plan\.json$ ]] || { echo "bad plan path"; exit 1; }
       - uses: actions/checkout@v4
