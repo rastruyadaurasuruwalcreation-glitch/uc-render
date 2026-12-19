@@ -1,0 +1,532 @@
+{
+ "_note": "Pinned upstream model files (HF commit revisions). sha256 = HF LFS oid or computed from the pinned revision for small text files. Downloaded in CI; never committed.",
+ "sets": {
+  "A": {
+   "files": [
+    {
+     "repo": "Green-Sky/SD-Turbo-GGUF",
+     "revision": "19a31586d02d64a73b4419bc193b3ecfaf38e1f0",
+     "path": "sd_turbo-f16-q8_0.gguf",
+     "url": "https://huggingface.co/Green-Sky/SD-Turbo-GGUF/resolve/19a31586d02d64a73b4419bc193b3ecfaf38e1f0/sd_turbo-f16-q8_0.gguf",
+     "dest": "sd_turbo/sd_turbo-f16-q8_0.gguf",
+     "size": 2023745376,
+     "sha256": "d50be7655f0a554cf8041c145d88b210bd5f3c545423119dee62ae08cae51580"
+    },
+    {
+     "repo": "madebyollin/taesd",
+     "revision": "614f76814bbe30edbe2e627ace1c2234c81a2c0e",
+     "path": "diffusion_pytorch_model.safetensors",
+     "url": "https://huggingface.co/madebyollin/taesd/resolve/614f76814bbe30edbe2e627ace1c2234c81a2c0e/diffusion_pytorch_model.safetensors",
+     "dest": "taesd/diffusion_pytorch_model.safetensors",
+     "size": 9793292,
+     "sha256": "db169d69145ec4ff064e49d99c95fa05d3eb04ee453de35824a6d0f325513549"
+    }
+   ],
+   "total_bytes": 2033538668
+  },
+  "B": {
+   "files": [
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "feature_extractor/preprocessor_config.json",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/feature_extractor/preprocessor_config.json",
+     "dest": "lcm_dreamshaper_v7_int8_ov/feature_extractor/preprocessor_config.json",
+     "size": 466,
+     "sha256": "205d45875859846dc1ca211b9a19f5db72f47e953b396954ee34d48d8e95c3c6"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "model_index.json",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/model_index.json",
+     "dest": "lcm_dreamshaper_v7_int8_ov/model_index.json",
+     "size": 679,
+     "sha256": "2b3ec5f46aec6f7540dbeaf18570dd3dcab5c834d124ee5f6648d38b37999180"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "scheduler/scheduler_config.json",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/scheduler/scheduler_config.json",
+     "dest": "lcm_dreamshaper_v7_int8_ov/scheduler/scheduler_config.json",
+     "size": 562,
+     "sha256": "d1206b14caa024787013b1c0ff4a34b19218d659309540b8d79791ed981b3a1b"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "text_encoder/config.json",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/text_encoder/config.json",
+     "dest": "lcm_dreamshaper_v7_int8_ov/text_encoder/config.json",
+     "size": 792,
+     "sha256": "9c9e2f460bb57cd72c1c5fafe5208717c58724e69479687c13a5149b1e26b795"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "text_encoder/openvino_model.bin",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/text_encoder/openvino_model.bin",
+     "dest": "lcm_dreamshaper_v7_int8_ov/text_encoder/openvino_model.bin",
+     "size": 123822579,
+     "sha256": "d956758485dfbf416f58369beb4ee4524339fd299abd827993f77858d153d577"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "text_encoder/openvino_model.xml",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/text_encoder/openvino_model.xml",
+     "dest": "lcm_dreamshaper_v7_int8_ov/text_encoder/openvino_model.xml",
+     "size": 612576,
+     "sha256": "821fe5962a8fdb5a034bb90226a73389a831ae9f96cf9a47ddff9073bb651467"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "tokenizer/merges.txt",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/tokenizer/merges.txt",
+     "dest": "lcm_dreamshaper_v7_int8_ov/tokenizer/merges.txt",
+     "size": 524619,
+     "sha256": "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "tokenizer/openvino_detokenizer.bin",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/tokenizer/openvino_detokenizer.bin",
+     "dest": "lcm_dreamshaper_v7_int8_ov/tokenizer/openvino_detokenizer.bin",
+     "size": 616799,
+     "sha256": "939b592bdf37c0ce490442b93454f8c4c135fd879f67dce7736acaaf963771b6"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "tokenizer/openvino_detokenizer.xml",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/tokenizer/openvino_detokenizer.xml",
+     "dest": "lcm_dreamshaper_v7_int8_ov/tokenizer/openvino_detokenizer.xml",
+     "size": 12725,
+     "sha256": "8d572a72765e4c99380a3843dde08a634001c81e3b5b0296d7a3cf4e1bb771dd"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "tokenizer/openvino_tokenizer.bin",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/tokenizer/openvino_tokenizer.bin",
+     "dest": "lcm_dreamshaper_v7_int8_ov/tokenizer/openvino_tokenizer.bin",
+     "size": 1425650,
+     "sha256": "653d6f2b0bbd68ae2f888cf7fb68585f860dbd6cd28b74abd375daa6a255adfa"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "tokenizer/openvino_tokenizer.xml",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/tokenizer/openvino_tokenizer.xml",
+     "dest": "lcm_dreamshaper_v7_int8_ov/tokenizer/openvino_tokenizer.xml",
+     "size": 29497,
+     "sha256": "40b13724ef3cf0b7a4f906bb827b9df69b5106b1773b6509ed7d0d3db94f3f14"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "tokenizer/special_tokens_map.json",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/tokenizer/special_tokens_map.json",
+     "dest": "lcm_dreamshaper_v7_int8_ov/tokenizer/special_tokens_map.json",
+     "size": 585,
+     "sha256": "a46982c1c09487f4ba4118d4d491a01d7e1b3a9e457662aa93f7c7159f11eaf7"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "tokenizer/tokenizer_config.json",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/tokenizer/tokenizer_config.json",
+     "dest": "lcm_dreamshaper_v7_int8_ov/tokenizer/tokenizer_config.json",
+     "size": 769,
+     "sha256": "17157143496611cd1c355a158e892bb42816c2f6c065cc703fb463de9b56a54a"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "tokenizer/vocab.json",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/tokenizer/vocab.json",
+     "dest": "lcm_dreamshaper_v7_int8_ov/tokenizer/vocab.json",
+     "size": 1059962,
+     "sha256": "e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "unet/config.json",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/unet/config.json",
+     "dest": "lcm_dreamshaper_v7_int8_ov/unet/config.json",
+     "size": 1925,
+     "sha256": "44d35f84e0843975dff7e86ae69983e4978e07b54193ac73c7de4b90b9d3372c"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "unet/openvino_model.bin",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/unet/openvino_model.bin",
+     "dest": "lcm_dreamshaper_v7_int8_ov/unet/openvino_model.bin",
+     "size": 861891688,
+     "sha256": "5502e0cd53ac86125bbce5fd950592342f9e12ad02c429c137bd2c211dc231cf"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "unet/openvino_model.xml",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/unet/openvino_model.xml",
+     "dest": "lcm_dreamshaper_v7_int8_ov/unet/openvino_model.xml",
+     "size": 2351105,
+     "sha256": "abf530a9ddfb966413508ca541b1b2ee3f646e66e0c85e1e03468e54b61f7ce5"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "vae_decoder/config.json",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/vae_decoder/config.json",
+     "dest": "lcm_dreamshaper_v7_int8_ov/vae_decoder/config.json",
+     "size": 911,
+     "sha256": "be253b2a06624e1e7a1af19f99f15535f48ff1d72d56abfa4a7df07378bc6e06"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "vae_decoder/openvino_model.bin",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/vae_decoder/openvino_model.bin",
+     "dest": "lcm_dreamshaper_v7_int8_ov/vae_decoder/openvino_model.bin",
+     "size": 49647853,
+     "sha256": "fd96c8fece425f22239b8c328ed3e3d580b506352d6f8b3192a17b9a85f03f7b"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "vae_decoder/openvino_model.xml",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/vae_decoder/openvino_model.xml",
+     "dest": "lcm_dreamshaper_v7_int8_ov/vae_decoder/openvino_model.xml",
+     "size": 323984,
+     "sha256": "e2ecdeba4a9ead4d63386108bee9e866b2cffaaacbf0ddefeb3a7e075c0bc6be"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "vae_encoder/config.json",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/vae_encoder/config.json",
+     "dest": "lcm_dreamshaper_v7_int8_ov/vae_encoder/config.json",
+     "size": 911,
+     "sha256": "be253b2a06624e1e7a1af19f99f15535f48ff1d72d56abfa4a7df07378bc6e06"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "vae_encoder/openvino_model.bin",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/vae_encoder/openvino_model.bin",
+     "dest": "lcm_dreamshaper_v7_int8_ov/vae_encoder/openvino_model.bin",
+     "size": 34282956,
+     "sha256": "0c27fcaa87f4251954e017ba76ab4d409b50f710d6db85d9f2b05eef4607c1a7"
+    },
+    {
+     "repo": "OpenVINO/LCM_Dreamshaper_v7-int8-ov",
+     "revision": "340a03e5488f36f7f222e6efa29819850ad7e4be",
+     "path": "vae_encoder/openvino_model.xml",
+     "url": "https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov/resolve/340a03e5488f36f7f222e6efa29819850ad7e4be/vae_encoder/openvino_model.xml",
+     "dest": "lcm_dreamshaper_v7_int8_ov/vae_encoder/openvino_model.xml",
+     "size": 253122,
+     "sha256": "1a8459b7d8e9e6a0c65772a380f186a539133aa7a6e085e17cdad80f24f756b2"
+    }
+   ],
+   "total_bytes": 1076862715
+  },
+  "B2": {
+   "files": [
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "model_index.json",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/model_index.json",
+     "dest": "sdxl_turbo_int8_ov/model_index.json",
+     "size": 676,
+     "sha256": "ca4f2f35a0a9e88ffb461cde3eca00b39ed32221a95f1493379027a1b0e21ae1"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "scheduler/scheduler_config.json",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/scheduler/scheduler_config.json",
+     "dest": "sdxl_turbo_int8_ov/scheduler/scheduler_config.json",
+     "size": 454,
+     "sha256": "4ae39e59711382123f55980dd28fa388063c4775388e2828f254f8c7883ceba8"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "text_encoder/config.json",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/text_encoder/config.json",
+     "dest": "sdxl_turbo_int8_ov/text_encoder/config.json",
+     "size": 758,
+     "sha256": "062bcf792a3be1fb4cc2d21bebdf3c276b3e384bdd2cb4e7a1ea610ac4464048"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "text_encoder/openvino_model.bin",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/text_encoder/openvino_model.bin",
+     "dest": "sdxl_turbo_int8_ov/text_encoder/openvino_model.bin",
+     "size": 124484788,
+     "sha256": "b3dff6d8bca3b1929cf06d5453bf2b644369d17241d16fc036ab65d5dfccf498"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "text_encoder/openvino_model.xml",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/text_encoder/openvino_model.xml",
+     "dest": "sdxl_turbo_int8_ov/text_encoder/openvino_model.xml",
+     "size": 805569,
+     "sha256": "142d1fc162088c44a1fc916e58e8e1c27371fa37a14c1abe19648a854cbe499f"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "text_encoder_2/config.json",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/text_encoder_2/config.json",
+     "dest": "sdxl_turbo_int8_ov/text_encoder_2/config.json",
+     "size": 770,
+     "sha256": "a7125c99a9cbe52fc837d6bd1dbcf7c36d94f32c33a05ce70cdef2f4afe853f3"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "text_encoder_2/openvino_model.bin",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/text_encoder_2/openvino_model.bin",
+     "dest": "sdxl_turbo_int8_ov/text_encoder_2/openvino_model.bin",
+     "size": 699621056,
+     "sha256": "aba975fb7796d6d607ea672ac166734badbfc947db88e3fa3a11eba1d1be4747"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "text_encoder_2/openvino_model.xml",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/text_encoder_2/openvino_model.xml",
+     "dest": "sdxl_turbo_int8_ov/text_encoder_2/openvino_model.xml",
+     "size": 2069532,
+     "sha256": "a34a2c20a3d07d91cab30e722be788e718260a8a9561ee1c7d482db1d83db438"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "tokenizer/added_tokens.json",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/tokenizer/added_tokens.json",
+     "dest": "sdxl_turbo_int8_ov/tokenizer/added_tokens.json",
+     "size": 57,
+     "sha256": "f15dcce81e6ea6e4a956e51d385a8d2c86faee64d0b42657d15d5d2f8e20cc7b"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "tokenizer/merges.txt",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/tokenizer/merges.txt",
+     "dest": "sdxl_turbo_int8_ov/tokenizer/merges.txt",
+     "size": 524619,
+     "sha256": "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "tokenizer/special_tokens_map.json",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/tokenizer/special_tokens_map.json",
+     "dest": "sdxl_turbo_int8_ov/tokenizer/special_tokens_map.json",
+     "size": 214,
+     "sha256": "9196ede098f82db5febc17aed993b0e6468dbff41b4a0e343c00ce5ff57eb6b0"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "tokenizer/tokenizer_config.json",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/tokenizer/tokenizer_config.json",
+     "dest": "sdxl_turbo_int8_ov/tokenizer/tokenizer_config.json",
+     "size": 813,
+     "sha256": "c8d08e832c1e90b86bf836f2ffec5c824e4c57514cb35fb4b9279b817c850180"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "tokenizer/vocab.json",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/tokenizer/vocab.json",
+     "dest": "sdxl_turbo_int8_ov/tokenizer/vocab.json",
+     "size": 1059962,
+     "sha256": "e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "tokenizer_2/added_tokens.json",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/tokenizer_2/added_tokens.json",
+     "dest": "sdxl_turbo_int8_ov/tokenizer_2/added_tokens.json",
+     "size": 67,
+     "sha256": "e5dc0da35d20111e8ff3fdfc03682beca23d5f94ed74331bce81786b2636a24f"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "tokenizer_2/merges.txt",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/tokenizer_2/merges.txt",
+     "dest": "sdxl_turbo_int8_ov/tokenizer_2/merges.txt",
+     "size": 524619,
+     "sha256": "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "tokenizer_2/special_tokens_map.json",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/tokenizer_2/special_tokens_map.json",
+     "dest": "sdxl_turbo_int8_ov/tokenizer_2/special_tokens_map.json",
+     "size": 211,
+     "sha256": "85e3a9819081a9115cb065d4377a1d708df3960346a03198675c8a9cfb5bd962"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "tokenizer_2/tokenizer_config.json",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/tokenizer_2/tokenizer_config.json",
+     "dest": "sdxl_turbo_int8_ov/tokenizer_2/tokenizer_config.json",
+     "size": 973,
+     "sha256": "4f3c2d10179016dda10b5994a730175ad8b789bcad5c0c0f211cd4c0db31e2ca"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "tokenizer_2/vocab.json",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/tokenizer_2/vocab.json",
+     "dest": "sdxl_turbo_int8_ov/tokenizer_2/vocab.json",
+     "size": 1059962,
+     "sha256": "e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "unet/config.json",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/unet/config.json",
+     "dest": "sdxl_turbo_int8_ov/unet/config.json",
+     "size": 1929,
+     "sha256": "41df7abfdb8b4170da07081df4ed47af00f7a37cdaeaadf2de5d8bb65b702988"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "unet/openvino_model.bin",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/unet/openvino_model.bin",
+     "dest": "sdxl_turbo_int8_ov/unet/openvino_model.bin",
+     "size": 3583553376,
+     "sha256": "cd038db4550c01058b26d5990d70a9552d1225b7475f0af9bcef029777687db5"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "unet/openvino_model.xml",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/unet/openvino_model.xml",
+     "dest": "sdxl_turbo_int8_ov/unet/openvino_model.xml",
+     "size": 12338559,
+     "sha256": "7d3b3cf797f96353b389c6e363ab4aa27e1a8da43d861ea67afc5ff34af24989"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "vae_decoder/config.json",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/vae_decoder/config.json",
+     "dest": "sdxl_turbo_int8_ov/vae_decoder/config.json",
+     "size": 759,
+     "sha256": "bff9bb3a05b0690070216764129aa3317dd0e9d329ce0ad6d53ceb3549fd6362"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "vae_decoder/openvino_model.bin",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/vae_decoder/openvino_model.bin",
+     "dest": "sdxl_turbo_int8_ov/vae_decoder/openvino_model.bin",
+     "size": 194831588,
+     "sha256": "cdabd6e42cb681e5f1df2896cc205af84cebae42017e6977ee759abfa76961c6"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "vae_decoder/openvino_model.xml",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/vae_decoder/openvino_model.xml",
+     "dest": "sdxl_turbo_int8_ov/vae_decoder/openvino_model.xml",
+     "size": 347393,
+     "sha256": "b178bda445c060f50002801723858ea86d196ccf4f5a89ea285bad4f713fb28c"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "vae_encoder/config.json",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/vae_encoder/config.json",
+     "dest": "sdxl_turbo_int8_ov/vae_encoder/config.json",
+     "size": 759,
+     "sha256": "bff9bb3a05b0690070216764129aa3317dd0e9d329ce0ad6d53ceb3549fd6362"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "vae_encoder/openvino_model.bin",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/vae_encoder/openvino_model.bin",
+     "dest": "sdxl_turbo_int8_ov/vae_encoder/openvino_model.bin",
+     "size": 133525452,
+     "sha256": "a5ca152458e7ac3e7248beb4dc957fe248395cb0ca5b3cbf2b94049826a0840c"
+    },
+    {
+     "repo": "rupeshs/sdxl-turbo-openvino-int8",
+     "revision": "682687d485da0d15531bc3a42136eb0be3f1c4f4",
+     "path": "vae_encoder/openvino_model.xml",
+     "url": "https://huggingface.co/rupeshs/sdxl-turbo-openvino-int8/resolve/682687d485da0d15531bc3a42136eb0be3f1c4f4/vae_encoder/openvino_model.xml",
+     "dest": "sdxl_turbo_int8_ov/vae_encoder/openvino_model.xml",
+     "size": 293934,
+     "sha256": "b2f8b73c6fb9e6b3eb9e76e916f3e2db036dd2c9646e1a4a03f3c0163cb79977"
+    }
+   ],
+   "total_bytes": 4755048849
+  },
+  "C": {
+   "files": [
+    {
+     "repo": "leejet/Z-Image-Turbo-GGUF",
+     "revision": "c61c0e422dc8b541b7548cf33a4ef8302b0f8085",
+     "path": "z_image_turbo-Q4_K.gguf",
+     "url": "https://huggingface.co/leejet/Z-Image-Turbo-GGUF/resolve/c61c0e422dc8b541b7548cf33a4ef8302b0f8085/z_image_turbo-Q4_K.gguf",
+     "dest": "zimage/z_image_turbo-Q4_K.gguf",
+     "size": 3864250304,
+     "sha256": "14b375ab4f226bc5378f68f37e899ef3c2242b8541e61e2bc1aff40976086fbd"
+    },
+    {
+     "repo": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+     "revision": "a06e946bb6b655725eafa393f4a9745d460374c9",
+     "path": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+     "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+     "dest": "zimage/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+     "size": 2497281120,
+     "sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597"
+    },
+    {
+     "repo": "Comfy-Org/z_image_turbo",
+     "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+     "path": "split_files/vae/ae.safetensors",
+     "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files/vae/ae.safetensors",
+     "dest": "zimage/ae.safetensors",
+     "size": 335304388,
+     "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"
+    }
+   ],
+   "total_bytes": 6696835812
+  }
+ },
+ "sdcpp": {
+  "tag": "master-1262-a288875",
+  "asset": "sd-master-a288875-bin-Linux-Ubuntu-24.04-x86_64.zip",
+  "url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1262-a288875/sd-master-a288875-bin-Linux-Ubuntu-24.04-x86_64.zip",
+  "sha256": "e553a4becbbb47d62fc69db5feb6f888ad59dca7b02cd296ea7a75299839c64e",
+  "size": 35449056
+ },
+ "pip": {
+  "openvino-genai": "2026.5.1.0",
+  "openvino": "2026.5.1",
+  "openvino-tokenizers": "2026.5.1.0"
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "_note": "Original benchmark prompts, production-oriented. Only p10 asks for text in the image (control: CPU-class models are expected to garble it; real text is added later with Pillow/ImageMagick). cutout=true marks prompts meant for background removal.",
+ "seeds": [1001, 1002],
+ "consistency_seeds": [1001, 1002, 1003],
+ "prompts": [
+  {"id": "p01_portrait", "cutout": false, "text": "head and shoulders portrait of a middle-aged man with a short grey beard and a navy knitted sweater, soft window light, neutral grey studio background, natural skin texture, photograph"},
+  {"id": "p02_cartoon_cutout", "cutout": true, "text": "stylised cartoon character, full body, a cheerful young gardener in green overalls and a straw hat holding a watering can, thick clean outlines, flat colours, standing, centred on a plain white background"},
+  {"id": "p03_consistency", "cutout": true, "consistency": true, "text": "full body cartoon mail carrier, round glasses, curly red hair, teal uniform, yellow messenger bag, brown boots, friendly smile, standing pose facing the viewer, simple flat shading, plain light grey background"},
+  {"id": "p04_room", "cutout": false, "text": "interior of a quiet reading room, wooden floor, large window with warm afternoon light, an empty armchair, a tall green plant and a bookshelf, no people, wide shot"},
+  {"id": "p05_landscape", "cutout": false, "text": "wide landscape of rolling green hills with a winding river under a dramatic cloudy sky, early morning light, cinematic"},
+  {"id": "p06_product", "cutout": true, "text": "a matte black pair of over-ear headphones, centred on a pure white background, soft contact shadow, product photography"},
+  {"id": "p07_heart", "cutout": true, "text": "a stylised anatomical human heart sculpted from glossy red clay, smooth rounded shapes, centred on a plain white background, studio lighting"},
+  {"id": "p08_brain_plush", "cutout": true, "text": "a soft pink plush toy shaped like a human brain with two small embroidered eyes, centred on a plain white background, studio photo"},
+  {"id": "p09_flat", "cutout": false, "text": "flat vector illustration of a small town street with a bakery, trees and parked bicycles, limited colour palette, simple geometric shapes, no text"},
+  {"id": "p10_textsign", "cutout": false, "control": "text", "text": "a painted wooden shop sign on a red brick wall with the words FRESH BREAD"}
+ ]
+}

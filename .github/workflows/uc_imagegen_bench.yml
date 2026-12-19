@@ -1,0 +1,75 @@
+# CPU image-generation benchmark (workstream C). One independent job per configuration, plus a "repro" job per
+# configuration on a separate runner (cross-job determinism), plus a report job (tables, cutout check, contact sheets).
+# Models are downloaded from upstream (Hugging Face / GitHub release) with pinned revisions and sha256
+# (core/bench/imagegen/models.json) and cached with actions/cache; no model file is in git. No secrets used.
+name: uc_imagegen_bench
+on:
+  push:
+    branches: [m4/imagegen-bench]
+    paths: ["core/bench/imagegen/**", ".github/workflows/uc_imagegen_bench.yml"]
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency: {group: "imgbench-${{ github.ref }}", cancel-in-progress: true}
+jobs:
+  bench:
+    name: "bench ${{ matrix.cfg }} ${{ matrix.role }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {cfg: A, role: main, timeout: 200}
+          - {cfg: A, role: repro, timeout: 60}
+          - {cfg: B, role: main, timeout: 200}
+          - {cfg: B, role: repro, timeout: 60}
+          - {cfg: B2, role: main, timeout: 240}
+          - {cfg: B2, role: repro, timeout: 60}
+          - {cfg: C, role: main, timeout: 340}
+          - {cfg: C, role: repro, timeout: 120}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Tools
+        run: |
+          sudo apt-get install -y -q time unzip >/dev/null
+          pip install -q pillow==11.3.0 numpy==2.3.5
+      - name: Cache models
+        uses: actions/cache@v4
+        with:
+          path: ~/imgbench-models/${{ matrix.cfg }}
+          key: "imgbench-models-${{ matrix.cfg }}-${{ hashFiles('core/bench/imagegen/models.json') }}"
+      - name: Benchmark
+        run: |
+          python3 core/bench/imagegen/bench.py ${{ matrix.cfg }} ${{ matrix.role }} \
+            --out "$RUNNER_TEMP/imgbench-${{ matrix.cfg }}-${{ matrix.role }}" \
+            --models "$HOME/imgbench-models/${{ matrix.cfg }}" --work "$RUNNER_TEMP/work"
+      - name: Disk after
+        if: always()
+        run: df -h / ; du -sh ~/imgbench-models/* || true
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: "imgbench-${{ matrix.cfg }}-${{ matrix.role }}"
+          path: "${{ runner.temp }}/imgbench-${{ matrix.cfg }}-${{ matrix.role }}"
+          retention-days: 30
+          if-no-files-found: warn
+  report:
+    needs: bench
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pillow==11.3.0 numpy==2.3.5 opencv-python-headless==4.12.0.88
+      - uses: actions/download-artifact@v4
+        with: {pattern: "imgbench-*", path: "${{ runner.temp }}/all"}
+      - name: Report
+        run: python3 core/bench/imagegen/report.py "$RUNNER_TEMP/all" "$RUNNER_TEMP/report"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: imgbench-report, path: "${{ runner.temp }}/report", retention-days: 30}
