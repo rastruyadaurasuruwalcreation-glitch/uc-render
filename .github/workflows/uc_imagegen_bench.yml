@@ -1,5 +1,6 @@
 # CPU image-generation benchmark (workstream C). One independent job per configuration, plus a "repro" job per
 # configuration on a separate runner (cross-job determinism), plus a report job (tables, cutout check, contact sheets).
+# core/bench/imagegen/ci_select.json chooses which jobs a push runs (the report is also rebuilt locally across runs).
 # Models are downloaded from upstream (Hugging Face / GitHub release) with pinned revisions and sha256
 # (core/bench/imagegen/models.json) and cached with actions/cache; no model file is in git. No secrets used.
 name: uc_imagegen_bench
@@ -9,24 +10,23 @@ on:
     paths: ["core/bench/imagegen/**", ".github/workflows/uc_imagegen_bench.yml"]
   workflow_dispatch:
 permissions: {contents: read}
-concurrency: {group: "imgbench-${{ github.ref }}", cancel-in-progress: true}
+concurrency: {group: "imgbench-${{ github.sha }}", cancel-in-progress: true}
 jobs:
+  select:
+    runs-on: ubuntu-24.04
+    outputs: {matrix: "${{ steps.m.outputs.matrix }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: echo "matrix=$(python3 -c 'import json;print(json.dumps({"include":json.load(open("core/bench/imagegen/ci_select.json"))["include"]}))')" >> "$GITHUB_OUTPUT"
   bench:
+    needs: select
     name: "bench ${{ matrix.cfg }} ${{ matrix.role }}"
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - {cfg: A, role: main, timeout: 200}
-          - {cfg: A, role: repro, timeout: 60}
-          - {cfg: B, role: main, timeout: 200}
-          - {cfg: B, role: repro, timeout: 60}
-          - {cfg: B2, role: main, timeout: 240}
-          - {cfg: B2, role: repro, timeout: 60}
-          - {cfg: C, role: main, timeout: 340}
-          - {cfg: C, role: repro, timeout: 120}
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

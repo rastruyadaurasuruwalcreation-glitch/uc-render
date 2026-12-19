@@ -1,0 +1,8 @@
+{
+ "_note": "Which benchmark jobs the next push runs (keeps finished configurations from re-running). Full set: A/B/B2/C x main/repro, A tune.",
+ "include": [
+  {"cfg": "B2", "role": "main", "timeout": 240},
+  {"cfg": "B2", "role": "repro", "timeout": 60},
+  {"cfg": "A", "role": "tune", "timeout": 60}
+ ]
+}

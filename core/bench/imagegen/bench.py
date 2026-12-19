@@ -77,6 +77,14 @@ def plan(cfg, role):
     rep = [("p01_portrait", 1001), ("p02_cartoon_cutout", 1001), ("p06_product", 1001)]
     hires = [("p02_cartoon_cutout", 1001), ("p04_room", 1001), ("p05_landscape", 1001)]
     S = []
+    if cfg == "A" and role == "tune":
+        # sd.cpp CPU flag variants on one image (run 50468724314 measured 8.7 s/step and 32.8 s VAE decode at 512²)
+        one = [("p01_portrait", 1001)]
+        for tag, extra in [("default", []), ("fa_off", ["--attn-type", "off"]), ("t2", ["--threads", "2"]),
+                           ("vae_tiling", ["--vae-tiling"]), ("conv_direct_on", ["--conv-direct", "on"]),
+                           ("mmap", ["--mmap"])]:
+            S.append(dict(steps=4, cfg=1.0, taesd=False, w=512, h=512, items=one, extra=extra, variant=tag))
+        return S
     if cfg == "A":
         if role == "main":
             for taesd in (True, False):
@@ -85,7 +93,7 @@ def plan(cfg, role):
             S.append(dict(steps=4, cfg=1.0, taesd=False, w=768, h=768, items=hires))
         else:
             S += [dict(steps=2, cfg=1.0, taesd=True, w=512, h=512, items=rep), dict(steps=4, cfg=1.0, taesd=False, w=512, h=512, items=rep)]
-    elif cfg == "B":
+    if cfg == "B":
         if role == "main":
             for st in (4, 6, 8):
                 S.append(dict(steps=st, cfg=8.0, taesd=False, w=512, h=512, items=list(allp)))
@@ -115,7 +123,7 @@ def plan(cfg, role):
 
 
 def label(cfg, st):
-    return f"{cfg}_s{st['steps']}{'_taesd' if st['taesd'] else ''}_{st['w']}x{st['h']}"
+    return f"{cfg}_s{st['steps']}{'_taesd' if st['taesd'] else ''}_{st['w']}x{st['h']}" + (f"_{st['variant']}" if st.get("variant") else "")
 
 
 # ---------------- stable-diffusion.cpp (A, C) ----------------
@@ -173,7 +181,12 @@ def sdcpp_run(cfg, role, out, models, work, job):
         for pid, seed in st["items"]:
             tag = f"{lab}_{pid}_{seed}" + ("_rep" if st.get("repeat") else "")
             png = out / "images" / f"{tag}.png"
-            args = [str(cli)] + base + (["--taesd", str(md / "taesd/diffusion_pytorch_model.safetensors")] if st["taesd"] else []) + common + [
+            extra = list(st.get("extra", []))
+            if "--threads" in extra:
+                c = list(common); i = c.index("--threads"); del c[i:i + 2]
+            else:
+                c = common
+            args = [str(cli)] + base + (["--taesd", str(md / "taesd/diffusion_pytorch_model.safetensors")] if st["taesd"] else []) + c + extra + [
                 "--prompt", P[pid]["text"], "--cfg-scale", str(st["cfg"]), "--steps", str(st["steps"]), "--width", str(st["w"]), "--height", str(st["h"]),
                 "--seed", str(seed), "--output", str(png), "-v"]
             t0 = time.time()
@@ -183,7 +196,7 @@ def sdcpp_run(cfg, role, out, models, work, job):
             (out / "logs" / f"{tag}.log").write_text(log)
             rec = dict(config=cfg, role=role, setting=lab, runtime="stable-diffusion.cpp " + MODELS["sdcpp"]["tag"], model=model_id,
                        steps=st["steps"], cfg_scale=st["cfg"], taesd=st["taesd"], width=st["w"], height=st["h"], prompt_id=pid, seed=seed,
-                       repeat=bool(st.get("repeat")), cold=first, threads=threads, rng="cpu", wall_s=round(wall, 2), returncode=r.returncode,
+                       repeat=bool(st.get("repeat")), cold=first, threads=threads, extra_args=extra, rng="cpu", wall_s=round(wall, 2), returncode=r.returncode,
                        timings=parse_sd_log(log), **parse_time_v(r.stderr))
             if r.returncode == 0 and png.is_file():
                 rec["file"] = png.name; rec["png_sha256"] = file_sha(png); rec["pixel_sha256"], _ = pixel_sha(png)
@@ -214,10 +227,16 @@ def ov_setup(cfg, work, job):
 
 
 def b2_prepare(models, work, job):
-    """rupeshs/sdxl-turbo-openvino-int8 ships HF tokenizers (not OpenVINO tokenizer IR) and names the Img2Img class in
-    model_index.json. GenAI's Text2ImagePipeline needs openvino_tokenizer.xml and a text-to-image class name, so convert the
-    two tokenizers with openvino-tokenizers (transformers extra, still no torch) and set _class_name. Cost recorded."""
-    d = models / "sdxl_turbo_int8_ov"
+    """rupeshs/sdxl-turbo-openvino-int8 (2023 optimum export) is not directly loadable by GenAI's Text2ImagePipeline:
+    (1) it ships HF tokenizers, not OpenVINO tokenizer IR -> convert both with openvino-tokenizers (transformers extra, no torch);
+    (2) model_index.json names StableDiffusionXLImg2ImgPipeline -> set StableDiffusionXLPipeline;
+    (3) text encoder input_ids are i32 while GenAI feeds i64 (run 50468724314: 'i64 is not representable as pointer to i32')
+        -> add an i64->i32 input conversion with openvino PrePostProcessor (weights untouched).
+    All edits go into a hard-linked copy so the sha256-verified cached originals stay intact. Cost recorded."""
+    src = models / "sdxl_turbo_int8_ov"
+    d = work / "sdxl_turbo_int8_ov_prepared"
+    shutil.rmtree(d, ignore_errors=True)
+    sh(["cp", "-al", str(src), str(d)])
     t0 = time.time()
     v = MODELS["pip"]["openvino-tokenizers"]
     r = sh([sys.executable, "-m", "pip", "install", "-q", f"openvino-tokenizers[transformers]=={v}"])
@@ -229,10 +248,26 @@ def b2_prepare(models, work, job):
         r = sh([conv, str(d / tk), "--with-detokenizer", "-o", str(d / tk)])
         if r.returncode:
             raise SystemExit(f"convert_tokenizer {tk} failed: " + (r.stdout + r.stderr)[-2000:])
+    t2 = time.time()
     mi = d / "model_index.json"
-    j = json.loads(mi.read_text()); orig = j.get("_class_name"); j["_class_name"] = "StableDiffusionXLPipeline"; mi.write_text(json.dumps(j, indent=2))
-    job["b2_prepare"] = {"pip_transformers_s": round(t1 - t0, 2), "convert_tokenizers_s": round(time.time() - t1, 2),
-                         "model_index_class_name": f"{orig} -> StableDiffusionXLPipeline (local patch after sha256 verification)"}
+    j = json.loads(mi.read_text()); orig = j.get("_class_name"); j["_class_name"] = "StableDiffusionXLPipeline"
+    mi.unlink(); mi.write_text(json.dumps(j, indent=2))
+    fix = ("import openvino as ov, sys, os\n"
+           "core = ov.Core()\n"
+           "for te in sys.argv[1:]:\n"
+           "    m = core.read_model(te + '/openvino_model.xml')\n"
+           "    i = m.input('input_ids')\n"
+           "    if i.get_element_type() == ov.Type.i64: print(te, 'already i64'); continue\n"
+           "    p = ov.preprocess.PrePostProcessor(m); p.input('input_ids').tensor().set_element_type(ov.Type.i64); m = p.build()\n"
+           "    for f in ('openvino_model.xml', 'openvino_model.bin'): os.unlink(te + '/' + f)\n"
+           "    ov.save_model(m, te + '/openvino_model.xml', compress_to_fp16=False); print(te, 'i32 -> i64 input')\n")
+    r = sh([sys.executable, "-c", fix, str(d / "text_encoder"), str(d / "text_encoder_2")])
+    if r.returncode:
+        raise SystemExit("text encoder input fix failed: " + (r.stdout + r.stderr)[-2000:])
+    job["b2_prepare"] = {"pip_transformers_s": round(t1 - t0, 2), "convert_tokenizers_s": round(t2 - t1, 2),
+                         "text_encoder_fix": r.stdout.strip(), "text_encoder_fix_s": round(time.time() - t2, 2),
+                         "model_index_class_name": f"{orig} -> StableDiffusionXLPipeline (in prepared copy)"}
+    return d
 
 
 def ov_child(spec_path):
@@ -283,8 +318,8 @@ def ov_child(spec_path):
 def ov_run(cfg, role, out, models, work, job):
     ov_setup(cfg, work, job)
     if cfg == "B2":
-        b2_prepare(models, work, job)
-        mdir, model_id = models / "sdxl_turbo_int8_ov", "rupeshs/sdxl-turbo-openvino-int8 (OpenVINO IR, INT8 weights; tokenizers converted on runner)"
+        mdir = b2_prepare(models, work, job)
+        model_id = "rupeshs/sdxl-turbo-openvino-int8 (OpenVINO IR, INT8 weights; tokenizers converted on runner)"
     else:
         mdir, model_id = models / "lcm_dreamshaper_v7_int8_ov", "OpenVINO/LCM_Dreamshaper_v7-int8-ov (OpenVINO IR, INT8_ASYM weights)"
     import openvino_genai  # noqa: F401 - confirm import after install
@@ -327,7 +362,7 @@ def main():
     if len(sys.argv) > 2 and sys.argv[1] == "--ov-child":
         return ov_child(sys.argv[2])
     ap = argparse.ArgumentParser()
-    ap.add_argument("cfg", choices=["A", "B", "B2", "C"]); ap.add_argument("role", choices=["main", "repro"])
+    ap.add_argument("cfg", choices=["A", "B", "B2", "C"]); ap.add_argument("role", choices=["main", "repro", "tune"])
     ap.add_argument("--out", required=True); ap.add_argument("--models", required=True); ap.add_argument("--work", required=True)
     a = ap.parse_args()
     out, models, work = Path(a.out), Path(a.models), Path(a.work)
