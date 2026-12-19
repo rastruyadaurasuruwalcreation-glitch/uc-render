@@ -1,0 +1,153 @@
+{
+  "agreement_frames": 14,
+  "edits": [
+    {
+      "final": "D",
+      "frame": 6,
+      "raw": "C",
+      "rules": [
+        "stress_C_to_D"
+      ],
+      "shifted": "C"
+    },
+    {
+      "final": "D",
+      "frame": 7,
+      "raw": "C",
+      "rules": [
+        "stress_C_to_D"
+      ],
+      "shifted": "C"
+    },
+    {
+      "final": "D",
+      "frame": 8,
+      "raw": "C",
+      "rules": [
+        "stress_C_to_D"
+      ],
+      "shifted": "C"
+    },
+    {
+      "final": "D",
+      "frame": 9,
+      "raw": "C",
+      "rules": [
+        "stress_C_to_D"
+      ],
+      "shifted": "C"
+    },
+    {
+      "final": "D",
+      "frame": 10,
+      "raw": "C",
+      "rules": [
+        "stress_C_to_D"
+      ],
+      "shifted": "C"
+    },
+    {
+      "final": "D",
+      "frame": 11,
+      "raw": "C",
+      "rules": [
+        "stress_C_to_D"
+      ],
+      "shifted": "C"
+    },
+    {
+      "final": "C",
+      "frame": 15,
+      "raw": "B",
+      "rules": [
+        "peak_B_to_C"
+      ],
+      "shifted": "B"
+    },
+    {
+      "final": "C",
+      "frame": 16,
+      "raw": "B",
+      "rules": [
+        "peak_B_to_C"
+      ],
+      "shifted": "B"
+    },
+    {
+      "final": "C",
+      "frame": 17,
+      "raw": "B",
+      "rules": [
+        "peak_B_to_C"
+      ],
+      "shifted": "B"
+    },
+    {
+      "final": "C",
+      "frame": 18,
+      "raw": "B",
+      "rules": [
+        "peak_B_to_C"
+      ],
+      "shifted": "B"
+    }
+  ],
+  "emotion": "surprised",
+  "final_changes": 6,
+  "fps": "24",
+  "frames": 24,
+  "mouth": [
+    "X",
+    "X",
+    "X",
+    "A",
+    "A",
+    "A",
+    "D",
+    "D",
+    "D",
+    "D",
+    "D",
+    "D",
+    "B",
+    "B",
+    "B",
+    "C",
+    "C",
+    "C",
+    "C",
+    "B",
+    "B",
+    "X",
+    "X",
+    "X"
+  ],
+  "raw": [
+    "X",
+    "X",
+    "X",
+    "A",
+    "A",
+    "A",
+    "C",
+    "C",
+    "C",
+    "C",
+    "C",
+    "C",
+    "B",
+    "B",
+    "B",
+    "B",
+    "B",
+    "B",
+    "B",
+    "B",
+    "B",
+    "X",
+    "X",
+    "X"
+  ],
+  "raw_changes": 4,
+  "version": "uc.mouth/3R.1"
+}

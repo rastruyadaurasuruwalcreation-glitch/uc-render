@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}</style></head><body>
+<script type="module">
+// Generic shot compositor scene for the core uc.adapter/1 renderer (threejs_render.mjs drives any page exposing
+// window.info.ready + window.renderFrame(i)). All content comes from the task's data dir: shots.json lists the plate,
+// characters (cutout design + body render + anchors) and one shot per frame index. No episode data in this file.
+import { drawShot, VERSION } from './uc_cutout.js';
+const P = JSON.parse(decodeURIComponent(location.hash.slice(1) || '{}'));
+const D = await (await fetch('/' + (P.shots || 'shots.json'))).json();
+const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('missing ' + src)); i.src = '/' + src; });
+const assets = { plate: await img(D.plate), characters: {} };
+for (const [id, c] of Object.entries(D.characters)) {
+  const C = await (await fetch('/' + c.design)).json(), anc = await (await fetch('/' + c.anchors)).json();
+  const r = anc.renders.find(r => r.render === c.render);
+  assets.characters[id] = { C, A: { img: await img(c.render + '_body.png'), anchors: r.anchors, px_per_m: r.px_per_m_at_contact } };
+}
+const W = innerWidth, H = innerHeight, cv = document.createElement('canvas'); cv.width = W; cv.height = H; document.body.appendChild(cv);
+const g = cv.getContext('2d');
+window.renderFrame = i => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); drawShot(g, W, H, D.shots[Math.min(i, D.shots.length - 1)], assets); return { url: cv.toDataURL('image/png') }; };
+window.info = { ready: true, kit: VERSION };
+</script></body></html>

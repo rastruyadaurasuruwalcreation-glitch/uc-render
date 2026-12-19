@@ -1,0 +1,4 @@
+{"schema":"uc.cutout_character/1","id":"tongue","body":"specs/examples/tongue.character.json","note":"face/limb design for the Tongue body; pixel values are in the body render's own pixels",
+ "scale":1.0,"skin":"#c85a69","grade":"rgba(255,190,150,0.10)","limb_color":"#2a3156","glove_color":"#f4f1ea","shoe_color":"#2a3156",
+ "limb_px":9,"arm_len_m":0.6,"hand_r_m":0.075,"leg_len_m":0.18,"stance_m":0.13,"shadow_rx":150,"body_bottom_px":0,
+ "face":{"eye_rx":74,"eye_ry":86,"pupil_r":22,"line":7,"brow_w":17,"brow_gap":16,"mouth_w":200,"eye_l_off":[-8,-10],"eye_r_off":[8,-10],"mouth_off":[0,34]}}

@@ -1,0 +1,4 @@
+{"schema":"uc.cutout_character/1","id":"pepper","body":"specs/examples/pepper.character.json","note":"face/limb design for the Pepper body; pixel values are in the body render's own pixels",
+ "scale":1.0,"skin":"#9b1512","grade":"rgba(255,190,150,0.06)","limb_color":"#2a3156","glove_color":"#f4f1ea","shoe_color":"#2a3156",
+ "limb_px":9,"arm_len_m":0.55,"hand_r_m":0.075,"leg_len_m":0.2,"stance_m":0.11,"shadow_rx":120,"body_bottom_px":0,
+ "face":{"eye_rx":56,"eye_ry":66,"pupil_r":17,"line":6,"brow_w":15,"brow_gap":14,"mouth_w":130,"eye_l_off":[6,-6],"eye_r_off":[-6,-6],"mouth_off":[0,26]}}
