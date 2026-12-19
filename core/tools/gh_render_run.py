@@ -2,7 +2,7 @@
 
   prepare  copy the code tree + ONE production project (manifest, original scene code/assets, authorized execution
            plan) into OUT/repo/core/examples/<project>/ (core code itself is NEVER uploaded from here), scan the upload set (private markers, tokens, media other than declared
-           original assets), balance the plan's render tasks over <= 4 batches (by a per-task cost estimate) and
+           original assets), balance the plan's render tasks over <= 20 batches (by a per-task cost estimate) and
            write OUT/dispatch.json.
   start    push (adds/updates only core/examples/, core/registry_local/ and core/uc.config.render.json), dispatch the
            repository's own uc_render.yml. The repository's core/ and workflows are never written from here.
@@ -91,7 +91,7 @@ def prepare(a):
         if not ids:
             raise CompatError("every render task is already in the local store; nothing to dispatch")
     cost = json.loads(Path(a.cost).read_text()) if a.cost else {}
-    nb = min(4, len(ids)); loads = [[0.0, []] for _ in range(nb)]
+    nb = min(20, len(ids)); loads = [[0.0, []] for _ in range(nb)]
     for tid in sorted(ids, key=lambda t: -cost.get(t, 1.0)):
         b = min(loads, key=lambda x: x[0]); b[0] += cost.get(tid, 1.0); b[1].append(tid)
     order = {t: i for i, t in enumerate(ids)}
