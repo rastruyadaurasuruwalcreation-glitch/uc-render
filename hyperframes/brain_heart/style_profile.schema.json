@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "uc.visual_style_profile/1",
+  "title": "Reusable visual style profile",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "observed",
+    "style_parameters",
+    "reuse_rules"
+  ],
+  "properties": {
+    "schema": {
+      "const": "uc.visual_style_profile/1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "source_reference": {
+      "type": "string"
+    },
+    "evidence_labels": {
+      "type": "object",
+      "properties": {
+        "measured": {
+          "type": "string"
+        },
+        "observed": {
+          "type": "string"
+        },
+        "inferred": {
+          "type": "string"
+        }
+      }
+    },
+    "observed": {
+      "type": "object",
+      "required": [
+        "format",
+        "render_style",
+        "composition",
+        "palette",
+        "lighting",
+        "materials",
+        "camera",
+        "tone"
+      ],
+      "properties": {
+        "format": {
+          "type": "string"
+        },
+        "render_style": {
+          "type": "string"
+        },
+        "composition": {
+          "type": "string"
+        },
+        "palette": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 3
+        },
+        "lighting": {
+          "type": "string"
+        },
+        "materials": {
+          "type": "string"
+        },
+        "characters": {
+          "type": "object"
+        },
+        "camera": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string"
+        }
+      }
+    },
+    "style_parameters": {
+      "type": "object",
+      "required": [
+        "aspect_ratio",
+        "resolution_reference",
+        "palette_hex",
+        "camera_fov_degrees"
+      ],
+      "properties": {
+        "aspect_ratio": {
+          "type": "string",
+          "pattern": "^[0-9]+:[0-9]+$"
+        },
+        "resolution_reference": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": 64
+            },
+            {
+              "type": "integer",
+              "minimum": 64
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "palette_hex": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "minItems": 3
+        },
+        "camera_fov_degrees": {
+          "type": "number",
+          "exclusiveMinimum": 1,
+          "exclusiveMaximum": 179
+        },
+        "depth_of_field": {
+          "type": "string"
+        },
+        "bloom": {
+          "type": "string"
+        },
+        "animation_ready": {
+          "type": "boolean"
+        }
+      }
+    },
+    "reuse_rules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "known_limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}

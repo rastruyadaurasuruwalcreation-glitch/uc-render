@@ -1,0 +1,209 @@
+name: reusable_hyperframes_render
+on:
+  workflow_call:
+    inputs:
+      composition_dir:
+        description: Repository-relative HyperFrames composition directory
+        required: true
+        type: string
+      style_profile_path:
+        description: Repository-relative reusable visual style profile JSON
+        required: true
+        type: string
+      duration_seconds:
+        description: Integer video duration in seconds
+        required: true
+        type: number
+      source_fps:
+        description: Integer scene capture frame rate before interpolation
+        required: true
+        type: number
+      max_parallel:
+        description: Maximum number of GitHub-hosted capture jobs (1 to 20)
+        required: false
+        default: 20
+        type: number
+      artifact_name:
+        description: Name of the final render artifact
+        required: false
+        default: rendered-video
+        type: string
+      output_width:
+        description: Expected scene width in pixels
+        required: false
+        default: 1920
+        type: number
+      output_height:
+        description: Expected scene height in pixels
+        required: false
+        default: 1080
+        type: number
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      chunks: ${{ steps.plan.outputs.chunks }}
+      chunk_size: ${{ steps.plan.outputs.chunk_size }}
+      total_frames: ${{ steps.plan.outputs.total_frames }}
+      output_frames: ${{ steps.plan.outputs.output_frames }}
+    steps:
+      - id: plan
+        env:
+          DURATION: ${{ inputs.duration_seconds }}
+          SOURCE_FPS: ${{ inputs.source_fps }}
+          MAX_PARALLEL: ${{ inputs.max_parallel }}
+        run: |
+          python3 - <<'PY'
+          import math, os
+          duration, fps, workers = map(int, (os.environ["DURATION"], os.environ["SOURCE_FPS"], os.environ["MAX_PARALLEL"]))
+          if duration < 1 or duration > 300 or fps < 1 or fps > 24 or not 1 <= workers <= 20:
+              raise SystemExit("duration must be 1..300 seconds, source_fps 1..24, and max_parallel 1..20")
+          frames = duration * fps
+          count = min(frames, workers)
+          chunk = math.ceil(frames / count)
+          outputs = {
+              "chunks": math.ceil(frames / chunk),
+              "chunk_size": chunk,
+              "total_frames": frames,
+              "output_frames": duration * 24,
+          }
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              for key, value in outputs.items():
+                  print(f"{key}={value}", file=out)
+          print(f"planned {frames} source frames across {outputs['chunks']} runner jobs")
+          PY
+  capture:
+    needs: plan
+    name: capture shard ${{ matrix.shard }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ inputs.max_parallel }}
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ${{ inputs.composition_dir }}
+            ${{ inputs.style_profile_path }}
+            hyperframes/validate_style_profile.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: install renderer dependencies
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg imagemagick fonts-dejavu-core
+          mkdir -p ~/hf && cd ~/hf && npm init -y >/dev/null && npm install --no-fund --no-audit hyperframes@0.10.52
+          npx hyperframes telemetry disable || true; npx hyperframes browser ensure
+      - name: Validate reusable style profile
+        env:
+          STYLE_PROFILE_PATH: ${{ inputs.style_profile_path }}
+        run: python3 hyperframes/validate_style_profile.py "$STYLE_PROFILE_PATH"
+      - name: Capture frame chunk
+        env:
+          COMPOSITION_DIR: ${{ inputs.composition_dir }}
+          DURATION: ${{ inputs.duration_seconds }}
+          SOURCE_FPS: ${{ inputs.source_fps }}
+          TOTAL_FRAMES: ${{ needs.plan.outputs.total_frames }}
+          CHUNK_SIZE: ${{ needs.plan.outputs.chunk_size }}
+          CHUNKS: ${{ needs.plan.outputs.chunks }}
+          SHARD: ${{ matrix.shard }}
+          PRODUCER_PAGE_UNRESPONSIVE_TIMEOUT_MS: "180000"
+        run: |
+          set -euo pipefail
+          if (( SHARD >= CHUNKS )); then echo "No frame chunk assigned to shard $SHARD"; exit 0; fi
+          FRAME_START=$((SHARD * CHUNK_SIZE))
+          FRAME_COUNT=$((TOTAL_FRAMES - FRAME_START))
+          if (( FRAME_COUNT > CHUNK_SIZE )); then FRAME_COUNT=$CHUNK_SIZE; fi
+          read -r START END < <(python3 - "$FRAME_START" "$FRAME_COUNT" "$SOURCE_FPS" "$DURATION" <<'PY'
+          import sys
+          first, count, fps, duration = map(int, sys.argv[1:])
+          print(f"{first/fps:.6f} {min((first+count)/fps, duration):.6f}")
+          PY
+          )
+          mkdir -p out
+          rendered=0
+          for attempt in 1 2 3; do
+            rm -rf work/capture
+            if ~/hf/node_modules/.bin/hyperframes render "$COMPOSITION_DIR" --format png-sequence --output "$PWD/work/capture" --fps "$SOURCE_FPS" --quality high --workers 1 --start "$START" --end "$END" 2>&1 | tee "out/render-$attempt.log" | tail -20; then
+              rendered=1
+              break
+            fi
+            if (( attempt < 3 )); then sleep 5; fi
+          done
+          test "$rendered" -eq 1
+          python3 - "$FRAME_START" "$FRAME_COUNT" <<'PY'
+          from pathlib import Path
+          import sys
+          first, expected = map(int, sys.argv[1:])
+          files = sorted(Path("work/capture").glob("frame_*.png"))
+          if len(files) != expected:
+              raise SystemExit(f"expected {expected} frames for this chunk, got {len(files)}")
+          Path("out/frames").mkdir(parents=True, exist_ok=True)
+          for offset, source in enumerate(files):
+              source.rename(Path("out/frames") / f"frame_{first + offset + 1:06d}.png")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render-frame-${{ matrix.shard }}
+          path: out/frames/frame_*.png
+          if-no-files-found: ignore
+          retention-days: 1
+  assemble:
+    needs: [plan, capture]
+    if: ${{ always() && needs.plan.result == 'success' && needs.capture.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ${{ inputs.composition_dir }}
+      - name: Install encoding tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg imagemagick
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: render-frame-*
+          path: work/frames
+          merge-multiple: true
+      - name: Assemble and verify outputs
+        env:
+          TOTAL_FRAMES: ${{ needs.plan.outputs.total_frames }}
+          OUTPUT_FRAMES: ${{ needs.plan.outputs.output_frames }}
+          SOURCE_FPS: ${{ inputs.source_fps }}
+          DURATION: ${{ inputs.duration_seconds }}
+          OUTPUT_WIDTH: ${{ inputs.output_width }}
+          OUTPUT_HEIGHT: ${{ inputs.output_height }}
+        run: |
+          set -euo pipefail
+          python3 - "$TOTAL_FRAMES" <<'PY'
+          from pathlib import Path
+          import sys
+          expected = int(sys.argv[1])
+          files = sorted(Path("work/frames").glob("frame_*.png"))
+          if len(files) != expected:
+              raise SystemExit(f"expected {expected} frames, got {len(files)}")
+          PY
+          mkdir -p out
+          ffmpeg -v error -y -framerate "$SOURCE_FPS" -start_number 1 -i work/frames/frame_%06d.png -vf "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,tpad=stop_mode=clone:stop_duration=1,format=yuv420p" -frames:v "$OUTPUT_FRAMES" -c:v libx264 -preset slow -crf 16 -movflags +faststart "out/${{ inputs.artifact_name }}.mp4"
+          ffprobe -v error -count_frames -show_entries format=duration:stream=width,height,nb_read_frames,r_frame_rate -of json "out/${{ inputs.artifact_name }}.mp4" | tee out/probe.json
+          python3 - "$OUTPUT_WIDTH" "$OUTPUT_HEIGHT" "$OUTPUT_FRAMES" "$DURATION" <<'PY'
+          import json, sys
+          width, height, frames, duration = map(int, sys.argv[1:])
+          probe = json.load(open("out/probe.json", encoding="utf-8"))
+          stream = probe["streams"][0]
+          actual_duration = float(probe["format"]["duration"])
+          actual = (int(stream["width"]), int(stream["height"]), int(stream["nb_read_frames"]))
+          expected = (width, height, frames)
+          if actual != expected or abs(actual_duration - duration) > 0.02:
+              raise SystemExit(f"expected {expected} frames at {duration}s; got {actual} at {actual_duration}s")
+          PY
+          ffmpeg -v error -y -ss 1 -i "out/${{ inputs.artifact_name }}.mp4" -frames:v 1 out/preview.png
+          identify out/preview.png | tee out/image-info.txt
+          sha256sum "out/${{ inputs.artifact_name }}.mp4" out/preview.png | tee -a out/image-info.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: out
+          retention-days: 14

@@ -1,0 +1,18 @@
+name: hyperframes_style_video
+on:
+  push:
+    paths: [hyperframes/brain_heart/**, hyperframes/validate_style_profile.py, .github/workflows/hyperframes_bh_still_v2.yml, .github/workflows/hyperframes_render.yml]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  render_brain_heart:
+    uses: ./.github/workflows/hyperframes_render.yml
+    with:
+      composition_dir: hyperframes/brain_heart
+      style_profile_path: hyperframes/brain_heart/style_profile.v1.json
+      duration_seconds: 3
+      source_fps: 6
+      max_parallel: 20
+      artifact_name: brain_heart_style_sample
+      output_width: 1920
+      output_height: 1080
