@@ -11,33 +11,67 @@ env:
   HF_VERSION: "0.10.49"
   PRODUCER_PAGE_UNRESPONSIVE_TIMEOUT_MS: "0"
 jobs:
-  render:
-    # Full 3-second style sample at 1920x1080 plus a preview frame; CPU WebGL, no Blender.
+  capture:
+    name: capture frame ${{ matrix.index }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        index: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
     steps:
       - uses: actions/checkout@v4
         with: {sparse-checkout: hyperframes/brain_heart}
       - uses: actions/setup-node@v4
         with: {node-version: 22}
-      - name: install hyperframes
+      - name: install renderer dependencies
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg imagemagick fonts-dejavu-core
           mkdir -p ~/hf && cd ~/hf && npm init -y >/dev/null && npm install --no-fund --no-audit hyperframes@$HF_VERSION
           npx hyperframes telemetry disable || true; npx hyperframes browser ensure
       - name: Validate reusable style profile
         run: python3 hyperframes/brain_heart/validate_style_profile.py
-      - name: render full style sample video
+      - name: Capture one reference-style frame
+        env:
+          FRAME_INDEX: ${{ matrix.index }}
         run: |
           set -euo pipefail
-          mkdir -p out; T=$(date +%s.%N)
-          ~/hf/node_modules/.bin/hyperframes render hyperframes/brain_heart --format png-sequence --output "$PWD/work/frames" --fps 6 --quality high --workers 1 --start 0 --end 3 --player-ready-timeout 600000 --protocol-timeout 900000 2>&1 | tee out/render.log | tail -40
-          W=$(echo "$(date +%s.%N) - $T" | bc); echo "capture wall s: $W" | tee out/timing.txt
+          START=$(awk -v i="$FRAME_INDEX" 'BEGIN {printf "%.4f", (i-1)/6}')
+          END=$(awk -v i="$FRAME_INDEX" 'BEGIN {printf "%.4f", i/6}')
+          mkdir -p out/frames
+          ~/hf/node_modules/.bin/hyperframes render hyperframes/brain_heart --format png-sequence --output "$PWD/out/frames" --fps 6 --quality high --workers 1 --start "$START" --end "$END" --player-ready-timeout 600000 --protocol-timeout 900000 2>&1 | tee out/render.log | tail -20
+          F=$(find out/frames -maxdepth 1 -name 'frame_*.png' -print -quit)
+          test -n "$F"
+          mv "$F" "out/frame_$(printf '%06d' "$FRAME_INDEX").png"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: style-frame-${{ matrix.index }}
+          path: out/frame_*.png
+          retention-days: 1
+  assemble:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: hyperframes/brain_heart}
+      - name: Install encoding tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg imagemagick
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: style-frame-*
+          path: work/frames
+          merge-multiple: true
+      - name: Assemble and verify outputs
+        run: |
+          set -euo pipefail
+          mkdir -p out
           ffmpeg -v error -y -framerate 6 -start_number 1 -i work/frames/frame_%06d.png -vf "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,tpad=stop_mode=clone:stop_duration=0.5,format=yuv420p" -frames:v 72 -c:v libx264 -preset slow -crf 16 -movflags +faststart out/brain_heart_style_sample.mp4
           ffprobe -v error -count_frames -show_entries format=duration:stream=width,height,nb_read_frames,r_frame_rate -of json out/brain_heart_style_sample.mp4 | tee out/probe.json
           python3 -c "import json; p=json.load(open('out/probe.json')); s=p['streams'][0]; d=float(p['format']['duration']); assert (s['width'],s['height'],int(s['nb_read_frames'])) == (1920,1080,72) and abs(d-3.0)<0.02, (s,d)"
           ffmpeg -v error -y -ss 1.0 -i out/brain_heart_style_sample.mp4 -frames:v 1 out/brain_heart_preview.png
-          identify out/brain_heart_preview.png | tee -a out/timing.txt
+          identify out/brain_heart_preview.png | tee out/timing.txt
           sha256sum out/brain_heart_style_sample.mp4 out/brain_heart_preview.png | tee -a out/timing.txt
       - uses: actions/upload-artifact@v4
         with: {name: brain_heart_style_sample, path: out, retention-days: 14}
