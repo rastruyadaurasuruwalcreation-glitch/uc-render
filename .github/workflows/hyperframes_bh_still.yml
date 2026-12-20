@@ -8,12 +8,12 @@ env:
   HYPERFRAMES_SKIP_SKILLS: "1"
   HYPERFRAMES_NO_TELEMETRY: "1"
   DO_NOT_TRACK: "1"
-  HF_VERSION: "0.10.49"
+  HF_VERSION: "0.10.52"
+  PRODUCER_PAGE_UNRESPONSIVE_TIMEOUT_MS: "0"
   PRODUCER_PAGE_UNRESPONSIVE_TIMEOUT_MS: "0"
 jobs:
   render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with: {sparse-checkout: hyperframes/brain_heart}
@@ -30,7 +30,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          ~/hf/node_modules/.bin/hyperframes render hyperframes/brain_heart --format png-sequence --output "$PWD/work/frames" --fps 24 --start 0 --end 0.0417 --workers 1 --player-ready-timeout 600000 --protocol-timeout 900000 2>&1 | tee out/render.log | tail -30
+          ~/hf/node_modules/.bin/hyperframes render hyperframes/brain_heart --format png-sequence --output "$PWD/work/frames" --fps 24 --start 0 --end 0.0417 --workers 1 2>&1 | tee out/render.log | tail -30
           F=$(find work/frames -maxdepth 1 -name 'frame_*.png' -print -quit)
           test -n "$F"
           convert "$F" -background '#d98585' -alpha remove -alpha off out/brain_heart_reference.png
