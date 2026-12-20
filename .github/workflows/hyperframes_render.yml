@@ -111,7 +111,6 @@ jobs:
           CHUNK_SIZE: ${{ needs.plan.outputs.chunk_size }}
           CHUNKS: ${{ needs.plan.outputs.chunks }}
           SHARD: ${{ matrix.shard }}
-          PRODUCER_PAGE_UNRESPONSIVE_TIMEOUT_MS: "180000"
         run: |
           set -euo pipefail
           if (( SHARD >= CHUNKS )); then echo "No frame chunk assigned to shard $SHARD"; exit 0; fi
