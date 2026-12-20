@@ -1,0 +1,41 @@
+name: hyperframes_bh_still_v2
+on:
+  push:
+    branches: [m3/bh-still-v2]
+    paths: [hyperframes/brain_heart/**, .github/workflows/hyperframes_bh_still_v2.yml]
+  workflow_dispatch:
+permissions: {contents: read}
+env:
+  HYPERFRAMES_SKIP_SKILLS: "1"
+  HYPERFRAMES_NO_TELEMETRY: "1"
+  DO_NOT_TRACK: "1"
+  HF_VERSION: "0.10.49"
+  PRODUCER_PAGE_UNRESPONSIVE_TIMEOUT_MS: "0"
+jobs:
+  still:
+    # one 1920x1080 frame (t = 0) of the Brain + Heart scene, rendered by HyperFrames (CPU WebGL), lossless PNG + JPEG q95
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: hyperframes/brain_heart}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: install hyperframes
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick fonts-dejavu-core
+          mkdir -p ~/hf && cd ~/hf && npm init -y >/dev/null && npm install --no-fund --no-audit hyperframes@$HF_VERSION
+          npx hyperframes telemetry disable || true; npx hyperframes browser ensure
+      - name: render one frame
+        run: |
+          mkdir -p out; T=$(date +%s.%N)
+          ~/hf/node_modules/.bin/hyperframes render hyperframes/brain_heart --format png-sequence --output $PWD/out/frames --fps 24 --start 0 --end 0.0417 --workers 1 --player-ready-timeout 600000 --protocol-timeout 900000 2>&1 | tail -30
+          W=$(echo "$(date +%s.%N) - $T" | bc); echo "render wall s: $W" | tee out/timing.txt
+          ls -la out/frames | tee -a out/timing.txt
+          F=$(ls out/frames/*.png | sort | head -1)
+          convert "$F" -background '#d98585' -alpha remove -alpha off out/brain_heart_v2.png
+          convert out/brain_heart_v2.png -quality 95 out/brain_heart_v2.jpg
+          identify out/brain_heart_v2.png out/brain_heart_v2.jpg | tee -a out/timing.txt
+          sha256sum out/brain_heart_v2.png | tee -a out/timing.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: bh_still_v2, path: out, retention-days: 14}
