@@ -78,7 +78,6 @@ jobs:
     needs: plan
     name: capture shard ${{ matrix.shard }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
     strategy:
       fail-fast: false
       max-parallel: ${{ inputs.max_parallel }}
@@ -97,7 +96,7 @@ jobs:
       - name: install renderer dependencies
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg imagemagick fonts-dejavu-core
-          mkdir -p ~/hf && cd ~/hf && npm init -y >/dev/null && npm install --no-fund --no-audit hyperframes@0.10.49
+          mkdir -p ~/hf && cd ~/hf && npm init -y >/dev/null && npm install --no-fund --no-audit hyperframes@0.10.52
           npx hyperframes telemetry disable || true; npx hyperframes browser ensure
       - name: Validate reusable style profile
         env:
@@ -129,7 +128,7 @@ jobs:
           rendered=0
           for attempt in 1 2 3; do
             rm -rf work/capture
-            if ~/hf/node_modules/.bin/hyperframes render "$COMPOSITION_DIR" --format png-sequence --output "$PWD/work/capture" --fps "$SOURCE_FPS" --quality high --workers 1 --start "$START" --end "$END" --player-ready-timeout 600000 --protocol-timeout 900000 2>&1 | tee "out/render-$attempt.log" | tail -20; then
+            if ~/hf/node_modules/.bin/hyperframes render "$COMPOSITION_DIR" --format png-sequence --output "$PWD/work/capture" --fps "$SOURCE_FPS" --quality high --workers 1 --start "$START" --end "$END" 2>&1 | tee "out/render-$attempt.log" | tail -20; then
               rendered=1
               break
             fi
@@ -157,7 +156,6 @@ jobs:
     needs: [plan, capture]
     if: ${{ always() && needs.plan.result == 'success' && needs.capture.result == 'success' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
