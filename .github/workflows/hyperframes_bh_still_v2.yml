@@ -11,7 +11,7 @@ jobs:
       composition_dir: hyperframes/brain_heart
       style_profile_path: hyperframes/brain_heart/style_profile.v1.json
       duration_seconds: 3
-      source_fps: 6
+      source_fps: 8
       max_parallel: 20
       artifact_name: brain_heart_style_sample
       output_width: 1920
