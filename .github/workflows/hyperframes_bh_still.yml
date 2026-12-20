@@ -1,0 +1,41 @@
+name: hyperframes_reference_still
+on:
+  push:
+    paths: [hyperframes/brain_heart/**, .github/workflows/hyperframes_bh_still.yml]
+  workflow_dispatch:
+permissions: {contents: read}
+env:
+  HYPERFRAMES_SKIP_SKILLS: "1"
+  HYPERFRAMES_NO_TELEMETRY: "1"
+  DO_NOT_TRACK: "1"
+  HF_VERSION: "0.10.49"
+  PRODUCER_PAGE_UNRESPONSIVE_TIMEOUT_MS: "0"
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: hyperframes/brain_heart}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: install hyperframes
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick fonts-dejavu-core
+          mkdir -p ~/hf && cd ~/hf && npm init -y >/dev/null && npm install --no-fund --no-audit hyperframes@$HF_VERSION
+          npx hyperframes telemetry disable || true; npx hyperframes browser ensure
+      - name: Validate reusable style profile
+        run: python3 hyperframes/brain_heart/validate_style_profile.py
+      - name: Render reference still
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          ~/hf/node_modules/.bin/hyperframes render hyperframes/brain_heart --format png-sequence --output "$PWD/work/frames" --fps 24 --start 0 --end 0.0417 --workers 1 --player-ready-timeout 600000 --protocol-timeout 900000 2>&1 | tee out/render.log | tail -30
+          F=$(find work/frames -maxdepth 1 -name 'frame_*.png' -print -quit)
+          test -n "$F"
+          convert "$F" -background '#d98585' -alpha remove -alpha off out/brain_heart_reference.png
+          convert out/brain_heart_reference.png -quality 95 out/brain_heart_reference.jpg
+          identify out/brain_heart_reference.png out/brain_heart_reference.jpg | tee out/image-info.txt
+          sha256sum out/brain_heart_reference.png out/brain_heart_reference.jpg | tee out/image-info.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: brain_heart_reference_still, path: out, retention-days: 14}
