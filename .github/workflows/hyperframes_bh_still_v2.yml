@@ -1,0 +1,41 @@
+name: hyperframes_style_video
+on:
+  push:
+    paths: [hyperframes/brain_heart/**, .github/workflows/hyperframes_bh_still_v2.yml]
+  workflow_dispatch:
+permissions: {contents: read}
+env:
+  HYPERFRAMES_SKIP_SKILLS: "1"
+  HYPERFRAMES_NO_TELEMETRY: "1"
+  DO_NOT_TRACK: "1"
+  HF_VERSION: "0.10.49"
+  PRODUCER_PAGE_UNRESPONSIVE_TIMEOUT_MS: "0"
+jobs:
+  render:
+    # Full 3-second style sample at 1920x1080 plus a preview frame; CPU WebGL, no Blender.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: hyperframes/brain_heart}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: install hyperframes
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg imagemagick fonts-dejavu-core
+          mkdir -p ~/hf && cd ~/hf && npm init -y >/dev/null && npm install --no-fund --no-audit hyperframes@$HF_VERSION
+          npx hyperframes telemetry disable || true; npx hyperframes browser ensure
+      - name: Validate reusable style profile
+        run: python3 hyperframes/brain_heart/validate_style_profile.py
+      - name: render full style sample video
+        run: |
+          set -euo pipefail
+          mkdir -p out; T=$(date +%s.%N)
+          ~/hf/node_modules/.bin/hyperframes render hyperframes/brain_heart --output "$PWD/out/brain_heart_style_sample.mp4" --fps 24 --quality high --workers 1 --start 0 --end 3 --player-ready-timeout 600000 --protocol-timeout 900000 2>&1 | tee out/render.log | tail -40
+          W=$(echo "$(date +%s.%N) - $T" | bc); echo "render wall s: $W" | tee out/timing.txt
+          ffprobe -v error -count_frames -show_entries format=duration:stream=width,height,nb_read_frames,r_frame_rate -of json out/brain_heart_style_sample.mp4 | tee out/probe.json
+          ffmpeg -v error -y -ss 1.0 -i out/brain_heart_style_sample.mp4 -frames:v 1 out/brain_heart_preview.png
+          identify out/brain_heart_preview.png | tee -a out/timing.txt
+          sha256sum out/brain_heart_style_sample.mp4 out/brain_heart_preview.png | tee -a out/timing.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: brain_heart_style_sample, path: out, retention-days: 14}

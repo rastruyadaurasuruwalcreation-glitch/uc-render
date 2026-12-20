@@ -1,0 +1,60 @@
+{
+  "schema": "uc.visual_style_profile/1",
+  "id": "soft_organic_3d_cartoon",
+  "source_reference": "operator supplied still image: brain and heart characters at a round table",
+  "evidence_labels": {
+    "measured": "objective geometry, framing, colour samples when image available",
+    "observed": "visible in supplied reference",
+    "inferred": "reusable style interpretation"
+  },
+  "observed": {
+    "format": "single 16:9 frame",
+    "render_style": "polished stylized 3D animation with graphic 2D facial features",
+    "composition": "two expressive anthropomorphic subjects behind a large foreground round table; medium-wide eye-level framing; vending machine on left; soft organic pink background",
+    "palette": [
+      "warm salmon",
+      "coral pink",
+      "rose",
+      "soft cream",
+      "deep navy ink"
+    ],
+    "lighting": "large soft warm key, pink ambient fill, gentle rim; soft contact shadows",
+    "materials": "subtle organic folds on brain, smooth moist anatomical heart, lightly mottled stone table, soft-focus environment",
+    "characters": {
+      "eyes": "oversized white eyes with dark pupils and navy outlines",
+      "brows": "simple dark curved/angled strokes",
+      "limbs": "thin dark blue graphic arms"
+    },
+    "camera": "locked medium-wide shot, shallow depth of field, subjects sharp and background softly defocused",
+    "tone": "friendly, curious, slightly comedic; non-gory"
+  },
+  "style_parameters": {
+    "aspect_ratio": "16:9",
+    "resolution_reference": [
+      960,
+      540
+    ],
+    "palette_hex": [
+      "#d98585",
+      "#ef7778",
+      "#f0a0a0",
+      "#f4d2c5",
+      "#151838"
+    ],
+    "camera_fov_degrees": 30,
+    "depth_of_field": "subtle",
+    "bloom": "subtle",
+    "animation_ready": true
+  },
+  "reuse_rules": [
+    "Keep the visual grammar, palette, lighting softness, and graphic face treatment consistent.",
+    "Change subject, props, setting, and action to fit each new script.",
+    "Do not reuse reference pixels, frames, exact character designs, logos, or distinctive protected assets.",
+    "Validate the style recipe against multiple references before treating inferred details as niche-wide rules."
+  ],
+  "known_limitations": [
+    "This profile is based on one supplied still, not a video or multiple references.",
+    "The recipe describes visual style; it does not generate scripts, assets, or scenes automatically.",
+    "Reference measurements and visual similarity have not yet been independently computed."
+  ]
+}
