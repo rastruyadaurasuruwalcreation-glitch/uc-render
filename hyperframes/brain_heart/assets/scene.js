@@ -14,8 +14,11 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildHeart } from './heart_sdf.js';
+import STYLE from '../style_profile.v1.json' with { type: 'json' };
 
 const W = 1920, H = 1080;
+const STYLE_BG = STYLE.style_parameters.palette_hex[0];
+const STYLE_INK = STYLE.style_parameters.palette_hex.at(-1);
 const BASE = new URL('./models/', import.meta.url).href;
 
 // ---------- seeded noise ----------
@@ -107,9 +110,9 @@ export async function build(canvas, svg) {
   renderer.setSize(W, H, false); renderer.setPixelRatio(1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
-  const scene = new THREE.Scene(); const BG = new THREE.Color('#d98585'); scene.background = BG; scene.fog = new THREE.FogExp2(BG, 0.011);
+  const scene = new THREE.Scene(); const BG = new THREE.Color(STYLE_BG); scene.background = BG; scene.fog = new THREE.FogExp2(BG, 0.011);
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.4;
-  const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 100); cam.position.set(0, CAM.y, 13.0); cam.lookAt(0, CAM.ly, 0); cam.updateMatrixWorld(true);
+  const cam = new THREE.PerspectiveCamera(STYLE.style_parameters.camera_fov_degrees, W / H, 0.1, 100); cam.position.set(0, CAM.y, 13.0); cam.lookAt(0, CAM.ly, 0); cam.updateMatrixWorld(true);
 
   // textures: tissue wall (soft cells), stone table (wavy strata)
   const wallCol = canvasTex(1024, 512, (u, v) => { const n = fbm(u * 6, v * 3, 0.2, 5), m = fbm(u * 22, v * 11, 4.1, 3), cell = Math.abs(fbm(u * 14, v * 7, 9.3, 2));
@@ -245,7 +248,7 @@ export async function build(canvas, svg) {
     heart: { face: anchorAt(heartG, ...FACE.heart), armL: anchorAt(heartG, ...FACE.heartArmL), armR: anchorAt(heartG, ...FACE.heartArmR) },
   };
   const proj = (group, local) => { const p = local.clone(); group.localToWorld(p); p.project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
-  const INK = '#151838', LIMB = '#232c5e';
+  const INK = STYLE_INK, LIMB = STYLE_INK;
   const eye = (cx, cy, r, px, py, open) => { const ry = r * 1.0 * open; let s = `<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${Math.max(ry, 3)}" fill="url(#ew)" stroke="${INK}" stroke-width="${(r * 0.075).toFixed(1)}"/>`;
     if (open > 0.35) s += `<circle cx="${px}" cy="${cy + (py - cy) * open}" r="${r * .12}" fill="#07080f"/><circle cx="${px - r * .035}" cy="${cy + (py - cy) * open - r * .045}" r="${r * .03}" fill="#fff"/>`; return s; };
   const path = (d, w, c = INK) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
