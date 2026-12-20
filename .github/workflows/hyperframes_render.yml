@@ -40,6 +40,11 @@ on:
         type: number
 permissions:
   contents: read
+env:
+  HYPERFRAMES_SKIP_SKILLS: "1"
+  HYPERFRAMES_NO_TELEMETRY: "1"
+  DO_NOT_TRACK: "1"
+  PRODUCER_PAGE_UNRESPONSIVE_TIMEOUT_MS: "0"
 jobs:
   plan:
     runs-on: ubuntu-24.04
