@@ -85,29 +85,24 @@ jobs:
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
-        if: ${{ matrix.shard < fromJSON(needs.plan.outputs.chunks) }}
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
             ${{ inputs.composition_dir }}
             ${{ inputs.style_profile_path }}
             hyperframes/validate_style_profile.py
-        if: ${{ matrix.shard < fromJSON(needs.plan.outputs.chunks) }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-        if: ${{ matrix.shard < fromJSON(needs.plan.outputs.chunks) }}
       - name: install renderer dependencies
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg imagemagick fonts-dejavu-core
           mkdir -p ~/hf && cd ~/hf && npm init -y >/dev/null && npm install --no-fund --no-audit hyperframes@0.10.49
           npx hyperframes telemetry disable || true; npx hyperframes browser ensure
-        if: ${{ matrix.shard < fromJSON(needs.plan.outputs.chunks) }}
       - name: Validate reusable style profile
         env:
           STYLE_PROFILE_PATH: ${{ inputs.style_profile_path }}
         run: python3 hyperframes/validate_style_profile.py "$STYLE_PROFILE_PATH"
-        if: ${{ matrix.shard < fromJSON(needs.plan.outputs.chunks) }}
       - name: Capture frame chunk
         env:
           COMPOSITION_DIR: ${{ inputs.composition_dir }}
@@ -115,9 +110,11 @@ jobs:
           SOURCE_FPS: ${{ inputs.source_fps }}
           TOTAL_FRAMES: ${{ needs.plan.outputs.total_frames }}
           CHUNK_SIZE: ${{ needs.plan.outputs.chunk_size }}
+          CHUNKS: ${{ needs.plan.outputs.chunks }}
           SHARD: ${{ matrix.shard }}
         run: |
           set -euo pipefail
+          if (( SHARD >= CHUNKS )); then echo "No frame chunk assigned to shard $SHARD"; exit 0; fi
           FRAME_START=$((SHARD * CHUNK_SIZE))
           FRAME_COUNT=$((TOTAL_FRAMES - FRAME_START))
           if (( FRAME_COUNT > CHUNK_SIZE )); then FRAME_COUNT=$CHUNK_SIZE; fi
@@ -140,11 +137,11 @@ jobs:
           for offset, source in enumerate(files):
               source.rename(Path("out/frames") / f"frame_{first + offset + 1:06d}.png")
           PY
-        if: ${{ matrix.shard < fromJSON(needs.plan.outputs.chunks) }}
       - uses: actions/upload-artifact@v4
         with:
           name: render-frame-${{ matrix.shard }}
           path: out/frames/frame_*.png
+          if-no-files-found: ignore
           retention-days: 1
   assemble:
     needs: [plan, capture]
