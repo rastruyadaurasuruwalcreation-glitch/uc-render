@@ -33,8 +33,9 @@ jobs:
           mkdir -p out; T=$(date +%s.%N)
           ~/hf/node_modules/.bin/hyperframes render hyperframes/brain_heart --format png-sequence --output "$PWD/work/frames" --fps 6 --quality high --workers 1 --start 0 --end 3 --player-ready-timeout 600000 --protocol-timeout 900000 2>&1 | tee out/render.log | tail -40
           W=$(echo "$(date +%s.%N) - $T" | bc); echo "capture wall s: $W" | tee out/timing.txt
-          ffmpeg -v error -y -framerate 6 -start_number 1 -i work/frames/frame_%06d.png -vf "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,format=yuv420p" -c:v libx264 -preset slow -crf 16 -movflags +faststart out/brain_heart_style_sample.mp4
+          ffmpeg -v error -y -framerate 6 -start_number 1 -i work/frames/frame_%06d.png -vf "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,tpad=stop_mode=clone:stop_duration=0.5,format=yuv420p" -frames:v 72 -c:v libx264 -preset slow -crf 16 -movflags +faststart out/brain_heart_style_sample.mp4
           ffprobe -v error -count_frames -show_entries format=duration:stream=width,height,nb_read_frames,r_frame_rate -of json out/brain_heart_style_sample.mp4 | tee out/probe.json
+          python3 -c "import json; p=json.load(open('out/probe.json')); s=p['streams'][0]; d=float(p['format']['duration']); assert (s['width'],s['height'],int(s['nb_read_frames'])) == (1920,1080,72) and abs(d-3.0)<0.02, (s,d)"
           ffmpeg -v error -y -ss 1.0 -i out/brain_heart_style_sample.mp4 -frames:v 1 out/brain_heart_preview.png
           identify out/brain_heart_preview.png | tee -a out/timing.txt
           sha256sum out/brain_heart_style_sample.mp4 out/brain_heart_preview.png | tee -a out/timing.txt
