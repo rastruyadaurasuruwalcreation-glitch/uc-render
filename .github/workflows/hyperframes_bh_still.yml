@@ -10,7 +10,6 @@ env:
   DO_NOT_TRACK: "1"
   HF_VERSION: "0.10.52"
   PRODUCER_PAGE_UNRESPONSIVE_TIMEOUT_MS: "0"
-  PRODUCER_PAGE_UNRESPONSIVE_TIMEOUT_MS: "0"
 jobs:
   render:
     runs-on: ubuntu-24.04
@@ -36,6 +35,6 @@ jobs:
           convert "$F" -background '#d98585' -alpha remove -alpha off out/brain_heart_reference.png
           convert out/brain_heart_reference.png -quality 95 out/brain_heart_reference.jpg
           identify out/brain_heart_reference.png out/brain_heart_reference.jpg | tee out/image-info.txt
-          sha256sum out/brain_heart_reference.png out/brain_heart_reference.jpg | tee out/image-info.txt
+          sha256sum out/brain_heart_reference.png out/brain_heart_reference.jpg | tee -a out/image-info.txt
       - uses: actions/upload-artifact@v4
         with: {name: brain_heart_reference_still, path: out, retention-days: 14}
