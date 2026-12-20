@@ -112,6 +112,7 @@ jobs:
           CHUNK_SIZE: ${{ needs.plan.outputs.chunk_size }}
           CHUNKS: ${{ needs.plan.outputs.chunks }}
           SHARD: ${{ matrix.shard }}
+          PRODUCER_PAGE_UNRESPONSIVE_TIMEOUT_MS: "180000"
         run: |
           set -euo pipefail
           if (( SHARD >= CHUNKS )); then echo "No frame chunk assigned to shard $SHARD"; exit 0; fi
@@ -125,7 +126,16 @@ jobs:
           PY
           )
           mkdir -p out
-          ~/hf/node_modules/.bin/hyperframes render "$COMPOSITION_DIR" --format png-sequence --output "$PWD/work/capture" --fps "$SOURCE_FPS" --quality high --workers 1 --start "$START" --end "$END" --player-ready-timeout 600000 --protocol-timeout 900000 2>&1 | tee out/render.log | tail -20
+          rendered=0
+          for attempt in 1 2 3; do
+            rm -rf work/capture
+            if ~/hf/node_modules/.bin/hyperframes render "$COMPOSITION_DIR" --format png-sequence --output "$PWD/work/capture" --fps "$SOURCE_FPS" --quality high --workers 1 --start "$START" --end "$END" --player-ready-timeout 600000 --protocol-timeout 900000 2>&1 | tee "out/render-$attempt.log" | tail -20; then
+              rendered=1
+              break
+            fi
+            if (( attempt < 3 )); then sleep 5; fi
+          done
+          test "$rendered" -eq 1
           python3 - "$FRAME_START" "$FRAME_COUNT" <<'PY'
           from pathlib import Path
           import sys
