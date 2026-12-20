@@ -51,6 +51,7 @@ jobs:
     outputs:
       chunks: ${{ steps.plan.outputs.chunks }}
       chunk_size: ${{ steps.plan.outputs.chunk_size }}
+      extra_chunks: ${{ steps.plan.outputs.extra_chunks }}
       total_frames: ${{ steps.plan.outputs.total_frames }}
       output_frames: ${{ steps.plan.outputs.output_frames }}
     steps:
@@ -67,10 +68,12 @@ jobs:
               raise SystemExit("duration must be 1..300 seconds, source_fps 1..24, and max_parallel 1..20")
           frames = duration * fps
           count = min(frames, workers)
-          chunk = math.ceil(frames / count)
+          chunk = frames // count
+          remainder = frames % count
           outputs = {
-              "chunks": math.ceil(frames / chunk),
+              "chunks": count,
               "chunk_size": chunk,
+              "extra_chunks": remainder,
               "total_frames": frames,
               "output_frames": duration * 24,
           }
@@ -114,14 +117,17 @@ jobs:
           SOURCE_FPS: ${{ inputs.source_fps }}
           TOTAL_FRAMES: ${{ needs.plan.outputs.total_frames }}
           CHUNK_SIZE: ${{ needs.plan.outputs.chunk_size }}
+          EXTRA_CHUNKS: ${{ needs.plan.outputs.extra_chunks }}
           CHUNKS: ${{ needs.plan.outputs.chunks }}
           SHARD: ${{ matrix.shard }}
         run: |
           set -euo pipefail
           if (( SHARD >= CHUNKS )); then echo "No frame chunk assigned to shard $SHARD"; exit 0; fi
-          FRAME_START=$((SHARD * CHUNK_SIZE))
-          FRAME_COUNT=$((TOTAL_FRAMES - FRAME_START))
-          if (( FRAME_COUNT > CHUNK_SIZE )); then FRAME_COUNT=$CHUNK_SIZE; fi
+          EXTRA_BEFORE=$SHARD
+          if (( EXTRA_BEFORE > EXTRA_CHUNKS )); then EXTRA_BEFORE=$EXTRA_CHUNKS; fi
+          FRAME_START=$((SHARD * CHUNK_SIZE + EXTRA_BEFORE))
+          FRAME_COUNT=$CHUNK_SIZE
+          if (( SHARD < EXTRA_CHUNKS )); then FRAME_COUNT=$((FRAME_COUNT + 1)); fi
           read -r START END < <(python3 - "$FRAME_START" "$FRAME_COUNT" "$SOURCE_FPS" "$DURATION" <<'PY'
           import sys
           first, count, fps, duration = map(int, sys.argv[1:])
