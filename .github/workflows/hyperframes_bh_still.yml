@@ -21,7 +21,7 @@ jobs:
         with: {node-version: 22}
       - name: install hyperframes
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick fonts-dejavu-core
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg imagemagick fonts-dejavu-core
           mkdir -p ~/hf && cd ~/hf && npm init -y >/dev/null && npm install --no-fund --no-audit hyperframes@$HF_VERSION
           npx hyperframes telemetry disable || true; npx hyperframes browser ensure
       - name: Validate reusable style profile
